@@ -7,7 +7,7 @@
  * made to this file may be overwritten.
  * ------------------------------------------------------------
  */
- {
+{
   "sections": {
     "main": {
       "type": "kik-dashboard",
@@ -22,9 +22,11 @@
             "promo_1_title": "Get Free Quote",
             "promo_1_link_text": "Order Product",
             "promo_1_url": "",
+            "promo_1_image": "shopify://shop_images/Main.jpg",
             "promo_2_title": "How Can We Help?",
             "promo_2_link_text": "Contact Our Sales",
-            "promo_2_url": ""
+            "promo_2_url": "",
+            "promo_2_image": "shopify://shop_images/theme_cover_image.jpg"
           }
         },
         "welcome": {
