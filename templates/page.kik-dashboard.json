@@ -7,13 +7,177 @@
  * made to this file may be overwritten.
  * ------------------------------------------------------------
  */
-{
+ {
   "sections": {
     "main": {
-      "type": "main-page",
+      "type": "kik-dashboard",
+      "blocks": {
+        "sidebar": {
+          "type": "sidebar",
+          "settings": {
+            "logo_text": "Direct2Lab",
+            "menu_main": "main-menu",
+            "menu_secondary": "",
+            "support_url": "",
+            "promo_1_title": "Get Free Quote",
+            "promo_1_link_text": "Order Product",
+            "promo_1_url": "",
+            "promo_2_title": "How Can We Help?",
+            "promo_2_link_text": "Contact Our Sales",
+            "promo_2_url": ""
+          }
+        },
+        "welcome": {
+          "type": "welcome",
+          "settings": {
+            "greeting": "Welcome back, [name]",
+            "address": "30 N. Gould St. Ste R, Sheridan, WY, 82801, Sheridan, United States",
+            "address_link_text": "Change Address",
+            "address_url": "",
+            "rep_note": "For quotes, reorders, and product support, contact your dedicated sales representative.",
+            "rep_name": "Emily Carter",
+            "rep_email": "emily.carter@direct2lab.com",
+            "rep_phone": "+1 (617) 555-2489"
+          }
+        },
+        "explore": {
+          "type": "explore",
+          "settings": {
+            "heading": "Explore our products",
+            "collections": [
+              "automated-collection",
+              "frontpage",
+              "hydrogen"
+            ],
+            "view_more_label": "View More",
+            "view_more_url": ""
+          }
+        },
+        "buy_again": {
+          "type": "buy_again",
+          "settings": {
+            "heading": "Buy again",
+            "subheading": "Quickly reorder your most frequently purchased items",
+            "max_products": 8,
+            "products": []
+          }
+        },
+        "banner": {
+          "type": "banner",
+          "settings": {
+            "eyebrow": "Bundle more, save more",
+            "heading": "New year, new lab",
+            "badge": "Save up to 15% now",
+            "url": "",
+            "image": "shopify://shop_images/Main_b13ad453-477c-4ed1-9b43-81f3345adfd6.jpg",
+            "slide_2_image": "shopify://shop_images/Main_9129b69a-0c7b-4f66-b6cf-c4222f18028a.jpg",
+            "slide_3_image": "shopify://shop_images/Main_0a4e9096-021a-4c1e-8750-24b233166a12.jpg",
+            "slide_4_image": "shopify://shop_images/wax-special.png"
+          }
+        },
+        "orders": {
+          "type": "orders",
+          "settings": {
+            "heading": "Recent orders",
+            "limit": 3,
+            "search_placeholder": "Search Order",
+            "place_text": "Place Order",
+            "place_url": "",
+            "seeall_url": ""
+          }
+        },
+        "invoices": {
+          "type": "invoices",
+          "settings": {
+            "heading": "Invoices",
+            "seeall_url": "#",
+            "ship_address": "30 N. Gould St. Ste R, Sheridan, WY, 82801, Sheridan, United States",
+            "bill_address": "30 N. Gould St. Ste R, Sheridan, WY, 82801, Sheridan, United States",
+            "address_link_text": "Change Address",
+            "address_url": ""
+          }
+        },
+        "catalog": {
+          "type": "catalog",
+          "settings": {
+            "heading": "Catalog",
+            "collections": [
+              "frontpage",
+              "automated-collection",
+              "hydrogen"
+            ],
+            "collection": "",
+            "limit": 2
+          }
+        },
+        "lists": {
+          "type": "lists",
+          "settings": {
+            "heading": "My lists",
+            "menu": "customer-account-main-menu",
+            "link_text": "View Details"
+          }
+        },
+        "featured": {
+          "type": "featured",
+          "settings": {
+            "heading": "Featured product",
+            "tab1_label": "Hot Bundles",
+            "tab1_products": [
+              "the-3p-fulfilled-snowboard",
+              "the-collection-snowboard-hydrogen",
+              "the-collection-snowboard-liquid"
+            ],
+            "tab2_label": "Bestsellers",
+            "tab2_products": [
+              "the-videographer-snowboard",
+              "the-out-of-stock-snowboard",
+              "the-multi-managed-snowboard",
+              "the-multi-location-snowboard"
+            ],
+            "tab3_label": "Top Picks",
+            "tab3_products": [
+              "the-videographer-snowboard",
+              "the-out-of-stock-snowboard",
+              "the-multi-managed-snowboard",
+              "the-multi-location-snowboard",
+              "the-inventory-not-tracked-snowboard"
+            ]
+          }
+        },
+        "help": {
+          "type": "help",
+          "settings": {
+            "heading": "Need help?",
+            "subheading": "Contact our expert. Our team will respond within the next 24 hours.",
+            "email_title": "Email",
+            "email_value": "info@direct2lab.com",
+            "phone_title": "Call Us",
+            "phone_value": "+1 123 123-1234",
+            "form_title": "Contact Form",
+            "form_value": "Contact Us",
+            "form_url": ""
+          }
+        }
+      },
+      "block_order": [
+        "sidebar",
+        "welcome",
+        "explore",
+        "buy_again",
+        "banner",
+        "orders",
+        "invoices",
+        "catalog",
+        "lists",
+        "featured",
+        "help"
+      ],
       "settings": {
-        "padding_top": 28,
-        "padding_bottom": 28
+        "fallback_name": "there",
+        "gate_title": "Sign in to view your dashboard",
+        "gate_text": "Log in to your account to see your orders, invoices, catalog and lists.",
+        "gate_button": "Log in"
       }
     }
   },

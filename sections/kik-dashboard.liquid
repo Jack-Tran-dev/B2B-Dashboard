@@ -1,0 +1,1238 @@
+{%- comment -%}
+  KIK B2B Dashboard — the "Dashboard Overview" page (matches the Figma).
+
+  ONE section, ONE block per panel. Each dashboard panel (Sidebar, Welcome,
+  Explore, Buy again, Banner, Orders, Invoices, Catalog, My lists, Featured,
+  Need help) is a block the merchant can add / remove / reorder in the theme
+  editor. The section renders a sticky left rail (the Sidebar block) beside a
+  scrolling column of the remaining blocks.
+
+  Repeatable data uses native inputs so there's no nested-block complexity:
+    • Sidebar nav / My lists → link_list (menus)
+    • Explore tiles          → collection_list
+    • Buy again / Featured   → product_list
+    • Catalog                → collection
+  The Orders panel renders the logged-in customer's real `customer.orders`
+  (sample rows as a logged-out fallback). Invoices are sample rows — B2B
+  invoice records aren't exposed to Liquid, so wire that panel to your app /
+  metafields when ready.
+
+  Responsive: single column with a toggleable off-canvas nav on mobile; the
+  sticky rail + multi-column panels appear at ≥990px.
+
+  Self-contained: the shared KIK foundation isn't wired into this theme yet, so
+  every style lives in this file's {% stylesheet %} block and consumes the
+  global --kik-* tokens from snippets/kik-global-variables.liquid.
+{%- endcomment -%}
+
+{%- liquid
+    assign fallback_name = section.settings.fallback_name | default: 'there'
+    assign sidebar_block = section.blocks | where: 'type', 'sidebar' | first
+  -%}
+
+  {%- if customer or request.design_mode -%}
+  <div class="kdash{% unless sidebar_block %} kdash--no-rail{% endunless %}" data-kik-dashboard>
+    <input type="checkbox" id="kdash-nav-{{ section.id }}" class="kdash__nav-toggle-input" aria-hidden="true">
+  
+    {%- comment -%} ─────────────────────────  SIDEBAR (block)  ───────────────────────── {%- endcomment -%}
+    {%- if sidebar_block -%}
+      {%- liquid
+        assign sb = sidebar_block.settings
+        assign sb_current = 'Menu'
+        if sb.menu_main.links.size > 0
+          assign sb_current = sb.menu_main.links.first.title
+          for link in sb.menu_main.links
+            if link.active or link.child_active
+              assign sb_current = link.title
+            endif
+          endfor
+        endif
+      -%}
+      <aside class="kdash__sidebar" aria-label="Dashboard navigation" {{ sidebar_block.shopify_attributes }}>
+        <div class="kdash__sidebar-inner">
+          <div class="kdash__logo">
+            {%- if sb.logo != blank -%}
+              {{ sb.logo | image_url: width: 382 | image_tag: loading: 'eager', widths: '191, 382', alt: shop.name, class: 'kdash__logo-img' }}
+            {%- else -%}
+              <a href="{{ routes.root_url }}" class="kdash__logo-text">{{ sb.logo_text | default: shop.name }}</a>
+            {%- endif -%}
+            <div class="kdash__logo-actions">
+              {%- if sb.support_url != blank -%}<a href="{{ sb.support_url }}" class="kdash__icon-btn" aria-label="Support"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12a8 8 0 0116 0v5a2 2 0 01-2 2h-1a1 1 0 01-1-1v-4a1 1 0 011-1h3M4 12v3m0-3a8 8 0 0116 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>{%- endif -%}
+              <a href="{{ routes.cart_url }}" class="kdash__icon-btn" aria-label="Cart"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6h15l-1.5 9h-12L6 6zm0 0L5 3H3m3.5 15a1 1 0 100 2 1 1 0 000-2zm11 0a1 1 0 100 2 1 1 0 000-2z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+            </div>
+          </div>
+  
+          <label for="kdash-nav-{{ section.id }}" class="kdash__dropdown">
+            <span class="kdash__dropdown-current">{{ sb_current | escape }}</span>
+            <svg class="kdash__dropdown-caret" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </label>
+  
+          {%- if sb.menu_main != blank or sb.menu_secondary != blank -%}
+            <nav class="kdash__nav">
+              {%- for link in sb.menu_main.links -%}
+                <a href="{{ link.url }}" class="kdash__nav-link{% if link.active or link.child_active %} is-active{% endif %}"{% if link.active %} aria-current="page"{% endif %}>
+                  <span class="kdash__nav-label">{{ link.title | escape }}</span>
+                  <svg class="kdash__nav-caret" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </a>
+              {%- endfor -%}
+              {%- if sb.menu_secondary.links.size > 0 -%}
+                <hr class="kdash__nav-divider">
+                {%- for link in sb.menu_secondary.links -%}
+                  <a href="{{ link.url }}" class="kdash__nav-link{% if link.active or link.child_active %} is-active{% endif %}"{% if link.active %} aria-current="page"{% endif %}>
+                    <span class="kdash__nav-label">{{ link.title | escape }}</span>
+                    <svg class="kdash__nav-caret" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </a>
+                {%- endfor -%}
+              {%- endif -%}
+            </nav>
+          {%- endif -%}
+  
+          <div class="kdash__promos">
+            {%- for i in (1..2) -%}
+              {%- liquid
+                assign k_title = 'promo_' | append: i | append: '_title'
+                assign k_link = 'promo_' | append: i | append: '_link_text'
+                assign k_url = 'promo_' | append: i | append: '_url'
+                assign k_image = 'promo_' | append: i | append: '_image'
+                assign p_title = sb[k_title]
+                assign p_link_text = sb[k_link]
+                assign p_url = sb[k_url]
+                assign p_image = sb[k_image]
+              -%}
+              {%- if p_title != blank -%}
+                <a href="{{ p_url | default: '#' }}" class="kdash__promo-card">
+                  <span class="kdash__promo-text">
+                    <span class="kdash__promo-title">{{ p_title | escape }}</span>
+                    {%- if p_link_text != blank -%}<span class="kdash__promo-link">{{ p_link_text | escape }}</span>{%- endif -%}
+                  </span>
+                  {%- if p_image != blank -%}
+                    <span class="kdash__promo-thumb">{{ p_image | image_url: width: 128 | image_tag: loading: 'lazy', widths: '64, 128', alt: '' }}</span>
+                  {%- endif -%}
+                </a>
+              {%- endif -%}
+            {%- endfor -%}
+          </div>
+        </div>
+      </aside>
+    {%- endif -%}
+  
+    {%- comment -%} ─────────────────────────  MAIN (panel blocks)  ───────────────────────── {%- endcomment -%}
+    <div class="kdash__main">
+  
+      {%- for block in section.blocks -%}
+        {%- assign b = block.settings -%}
+        {%- case block.type -%}
+  
+          {%- comment -%} ── Welcome ── {%- endcomment -%}
+          {%- when 'welcome' -%}
+            {%- assign first_name = customer.first_name | default: fallback_name -%}
+            {%- assign greeting = b.greeting | replace: '[name]', first_name -%}
+            {%- assign rep_email = customer.email | default: b.rep_email -%}
+            {%- assign rep_phone = customer.phone | default: customer.default_address.phone | default: b.rep_phone -%}
+            {%- assign rep_name = customer.name | default: b.rep_name -%}
+            {%- assign address_display = b.address -%}
+            {%- if customer.default_address != blank -%}
+              {%- assign a = customer.default_address -%}
+              {%- capture address_display -%}{{ a.address1 }}{% if a.address2 != blank %}, {{ a.address2 }}{% endif %}, {{ a.city }}{% if a.province_code != blank %}, {{ a.province_code }}{% endif %} {{ a.zip }}, {{ a.country }}{%- endcapture -%}
+            {%- endif -%}
+            <section class="kdash-panel kdash-welcome" {{ block.shopify_attributes }}>
+              <div class="kdash-welcome__intro">
+                <h1 class="kdash-welcome__greeting">{{ greeting | escape }}</h1>
+                {%- if address_display != blank or b.address_link_text != blank -%}
+                  <div class="kdash-welcome__address-group">
+                    {%- if address_display != blank -%}<p class="kdash-welcome__address">{{ address_display | strip | escape }}</p>{%- endif -%}
+                    {%- if b.address_link_text != blank -%}<a href="{{ b.address_url | default: routes.account_addresses_url }}" class="kdash-welcome__address-link">{{ b.address_link_text | escape }}</a>{%- endif -%}
+                  </div>
+                {%- endif -%}
+              </div>
+              <div class="kdash-welcome__rep">
+                {%- if b.rep_note != blank -%}<p class="kdash-welcome__rep-note">{{ b.rep_note | escape }}</p>{%- endif -%}
+                {%- if rep_name != blank -%}
+                  <div class="kdash-rep">
+                    <div class="kdash-rep__info">
+                      <p class="kdash-rep__name">{{ rep_name | escape }}</p>
+                      <div class="kdash-rep__contacts">
+                        {%- if rep_email != blank -%}<a href="mailto:{{ rep_email }}" class="kdash-rep__contact"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M4 7l8 6 8-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>{{ rep_email | escape }}</span></a>{%- endif -%}
+                        {%- if rep_phone != blank -%}<a href="tel:{{ rep_phone | remove: ' ' }}" class="kdash-rep__contact"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 005 5L19 13l5 2v3a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>{{ rep_phone | escape }}</span></a>{%- endif -%}
+                      </div>
+                    </div>
+                    {%- if b.rep_image != blank -%}
+                      <div class="kdash-rep__avatar">{{ b.rep_image | image_url: width: 96 | image_tag: loading: 'lazy', widths: '48, 96', alt: b.rep_name }}</div>
+                    {%- else -%}
+                      {%- assign rep_initial = customer.first_name | default: b.rep_name | default: fallback_name | strip | slice: 0 | upcase -%}
+                      <div class="kdash-rep__avatar kdash-rep__avatar--initial" aria-hidden="true">{{ rep_initial }}</div>
+                    {%- endif -%}
+                  </div>
+                {%- endif -%}
+              </div>
+            </section>
+  
+          {%- comment -%} ── Explore our products ── {%- endcomment -%}
+          {%- when 'explore' -%}
+            <section class="kdash-panel kdash-explore" {{ block.shopify_attributes }}>
+              {%- if b.heading != blank -%}<h2 class="kdash-eyebrow">{{ b.heading | escape }}</h2>{%- endif -%}
+              <ul class="kdash-explore__grid" role="list">
+                {%- for col in b.collections -%}
+                  <li>
+                    <a href="{{ col.url }}" class="kdash-cat">
+                      <span class="kdash-cat__media">
+                        {%- if col.image != blank -%}{{ col.image | image_url: width: 200 | image_tag: loading: 'lazy', widths: '100, 200', alt: col.title, class: 'kdash-cat__img' }}{%- elsif col.featured_image != blank -%}{{ col.featured_image | image_url: width: 200 | image_tag: loading: 'lazy', widths: '100, 200', alt: col.title, class: 'kdash-cat__img' }}{%- endif -%}
+                      </span>
+                      <span class="kdash-cat__title">{{ col.title | escape }}</span>
+                    </a>
+                  </li>
+                {%- endfor -%}
+                {%- if b.view_more_label != blank -%}
+                  <li>
+                    <a href="{{ b.view_more_url | default: '#' }}" class="kdash-cat kdash-cat--highlight">
+                      <span class="kdash-cat__media"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                      <span class="kdash-cat__title">{{ b.view_more_label | escape }}</span>
+                    </a>
+                  </li>
+                {%- endif -%}
+              </ul>
+            </section>
+  
+          {%- comment -%} ── Buy again (real: distinct products from the customer's order history) ── {%- endcomment -%}
+          {%- when 'buy_again' -%}
+            {%- liquid
+              assign ba_limit = b.max_products | default: 8
+              assign ba_str = ''
+              assign ba_seen = ''
+              assign ba_count = 0
+              if customer.orders.size > 0
+                for order in customer.orders
+                  for line in order.line_items
+                    assign ba_prod = line.product
+                    if ba_prod != blank and ba_prod.handle != blank
+                      assign ba_key = '|' | append: ba_prod.handle | append: '|'
+                      unless ba_seen contains ba_key
+                        assign ba_seen = ba_seen | append: ba_key
+                        assign ba_str = ba_str | append: ba_prod.handle | append: ','
+                        assign ba_count = ba_count | plus: 1
+                      endunless
+                    endif
+                    if ba_count >= ba_limit
+                      break
+                    endif
+                  endfor
+                  if ba_count >= ba_limit
+                    break
+                  endif
+                endfor
+              endif
+              if ba_count == 0 and b.products.size > 0
+                for p in b.products
+                  assign ba_str = ba_str | append: p.handle | append: ','
+                endfor
+              endif
+              assign ba_handles = ba_str | split: ','
+              assign ba_valid = ''
+              for h in ba_handles
+                assign ba_p = all_products[h]
+                if ba_p != blank
+                  assign ba_valid = ba_valid | append: h | append: ','
+                endif
+              endfor
+              assign ba_valid = ba_valid | split: ','
+              assign ba_total = ba_valid.size
+            -%}
+            <section class="kdash-panel kdash-panel--half kdash-buyagain" {{ block.shopify_attributes }}>
+              {%- if b.heading != blank -%}<h2 class="kdash-eyebrow">{{ b.heading | escape }}</h2>{%- endif -%}
+              {%- if b.subheading != blank -%}<p class="kdash-buyagain__sub">{{ b.subheading | escape }}</p>{%- endif -%}
+              {%- if ba_total > 0 -%}
+                <div class="kdash-buyagain__carousel">
+                  {%- for h in ba_valid -%}
+                    <input type="radio" name="kdash-ba-{{ block.id }}" id="kdash-ba-{{ block.id }}-{{ forloop.index }}" class="kdash-buyagain__radio"{% if forloop.first %} checked{% endif %}>
+                  {%- endfor -%}
+                  <div class="kdash-buyagain__track">
+                    {%- for h in ba_valid -%}
+                      {%- assign product = all_products[h] -%}
+                      {%- liquid
+                        assign disp = forloop.index
+                        assign prev = disp | minus: 1
+                        if prev < 1
+                          assign prev = ba_total
+                        endif
+                        assign next = disp | plus: 1
+                        if next > ba_total
+                          assign next = 1
+                        endif
+                      -%}
+                      <div class="kdash-buyagain__slide" data-slide="{{ disp }}">
+                        <article class="kdash-mini">
+                          <a href="{{ product.url }}" class="kdash-mini__media" tabindex="-1" aria-hidden="true">
+                            {%- if product.featured_image -%}{{ product.featured_image | image_url: width: 160 | image_tag: loading: 'lazy', widths: '80, 160', alt: product.title, class: 'kdash-mini__img' }}{%- else -%}{{ 'product-1' | placeholder_svg_tag: 'kdash-mini__img placeholder-svg' }}{%- endif -%}
+                          </a>
+                          <div class="kdash-mini__body">
+                            <a href="{{ product.url }}" class="kdash-mini__title">{{ product.title | escape }}</a>
+                            <p class="kdash-mini__price">Your Price: <strong>{{ product.price | money }}</strong>{%- if product.compare_at_price > product.price -%}<span class="kdash-mini__rrp">{{ product.compare_at_price | money }} (RRP)</span>{%- endif -%}</p>
+                            <div class="kdash-mini__actions">
+                              {%- if product.available -%}
+                                {%- form 'product', product, class: 'kdash-mini__atc-form' -%}
+                                  <input type="hidden" name="id" value="{{ product.selected_or_first_available_variant.id }}">
+                                  <button type="submit" class="kdash-link kdash-link--action">Add to Cart</button>
+                                {%- endform -%}
+                              {%- endif -%}
+                              <a href="{{ product.url }}" class="kdash-link kdash-link--bold">View Details</a>
+                            </div>
+                          </div>
+                        </article>
+                        {%- if ba_total > 1 -%}
+                          <div class="kdash-buyagain__nav">
+                            <label for="kdash-ba-{{ block.id }}-{{ prev }}" class="kdash-buyagain__arrow" aria-label="Previous product"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></label>
+                            <div class="kdash-buyagain__dots">
+                              {%- for d in ba_valid -%}
+                                <label for="kdash-ba-{{ block.id }}-{{ forloop.index }}" class="kdash-buyagain__dot{% if forloop.index == disp %} is-active{% endif %}">{{ forloop.index }}</label>
+                              {%- endfor -%}
+                            </div>
+                            <label for="kdash-ba-{{ block.id }}-{{ next }}" class="kdash-buyagain__arrow" aria-label="Next product"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></label>
+                          </div>
+                        {%- endif -%}
+                      </div>
+                    {%- endfor -%}
+                  </div>
+                </div>
+              {%- endif -%}
+            </section>
+  
+          {%- comment -%} ── Promotional banner (carousel) ── {%- endcomment -%}
+          {%- when 'banner' -%}
+            {%- liquid
+              assign banner_idxs = '1,'
+              for i in (2..5)
+                assign ki = 'slide_' | append: i | append: '_image'
+                assign s_img = b[ki]
+                if s_img != blank
+                  assign banner_idxs = banner_idxs | append: i | append: ','
+                endif
+              endfor
+              assign banner_idxs = banner_idxs | split: ','
+              assign banner_total = banner_idxs.size
+            -%}
+            {%- if banner_total > 0 -%}
+              <div class="kdash-panel kdash-panel--half kdash-banner" {{ block.shopify_attributes }}>
+                {%- for src in banner_idxs -%}
+                  <input type="radio" name="kdash-banner-{{ block.id }}" id="kdash-banner-{{ block.id }}-{{ forloop.index }}" class="kdash-banner__radio"{% if forloop.first %} checked{% endif %}>
+                {%- endfor -%}
+                <div class="kdash-banner__slides">
+                  {%- for src in banner_idxs -%}
+                    {%- liquid
+                      assign i = src | plus: 0
+                      if i == 1
+                        assign s_img = b.image
+                      else
+                        assign ki = 'slide_' | append: src | append: '_image'
+                        assign s_img = b[ki]
+                      endif
+                      assign disp = forloop.index
+                      assign prev = disp | minus: 1
+                      if prev < 1
+                        assign prev = banner_total
+                      endif
+                      assign next = disp | plus: 1
+                      if next > banner_total
+                        assign next = 1
+                      endif
+                    -%}
+                    <div class="kdash-banner__slide" data-slide="{{ disp }}">
+                      {%- if s_img != blank -%}<span class="kdash-banner__media">{{ s_img | image_url: width: 800 | image_tag: loading: 'lazy', widths: '400, 800', alt: b.heading }}</span>{%- endif -%}
+                      <a href="{{ b.url | default: '#' }}" class="kdash-banner__link">
+                        <span class="kdash-banner__text">
+                          {%- if b.eyebrow != blank -%}<span class="kdash-banner__eyebrow">{{ b.eyebrow | escape }}</span>{%- endif -%}
+                          {%- if b.heading != blank -%}<span class="kdash-banner__title">{{ b.heading | escape }}</span>{%- endif -%}
+                          {%- if b.badge != blank -%}<span class="kdash-banner__badge">{{ b.badge | escape }}</span>{%- endif -%}
+                        </span>
+                      </a>
+                      {%- if banner_total > 1 -%}
+                        <div class="kdash-banner__controls">
+                          <label for="kdash-banner-{{ block.id }}-{{ prev }}" class="kdash-banner__arrow" aria-label="Previous slide"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></label>
+                          <div class="kdash-banner__dots">
+                            {%- for d in banner_idxs -%}
+                              <label for="kdash-banner-{{ block.id }}-{{ forloop.index }}" class="kdash-banner__dot{% if forloop.index == disp %} is-active{% endif %}">{{ forloop.index }}</label>
+                            {%- endfor -%}
+                          </div>
+                          <label for="kdash-banner-{{ block.id }}-{{ next }}" class="kdash-banner__arrow" aria-label="Next slide"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></label>
+                        </div>
+                      {%- endif -%}
+                    </div>
+                  {%- endfor -%}
+                </div>
+              </div>
+            {%- endif -%}
+  
+          {%- comment -%} ── Recent orders (real customer.orders, sample fallback) ── {%- endcomment -%}
+          {%- when 'orders' -%}
+            <section class="kdash-panel kdash-orders" {{ block.shopify_attributes }}>
+              <header class="kdash-panel__head">
+                <h2 class="kdash-eyebrow">{{ b.heading | default: 'Recent orders' | escape }}</h2>
+                <div class="kdash-panel__links">
+                  {%- if b.place_text != blank -%}<a href="{{ b.place_url | default: '#' }}" class="kdash-link kdash-link--action">{{ b.place_text | escape }}</a>{%- endif -%}
+                  <a href="{{ b.seeall_url | default: '#' }}" class="kdash-link kdash-link--action">See All</a>
+                </div>
+                <span class="kdash-search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.6"/><path d="M21 21l-4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><input type="search" placeholder="{{ b.search_placeholder | default: 'Search Order' | escape }}" aria-label="Search orders"></span>
+              </header>
+              <div class="kdash-orders__list">
+                {%- if customer.orders.size > 0 -%}
+                  {%- for order in customer.orders limit: b.limit -%}
+                    <article class="kdash-order">
+                      <div class="kdash-order__id">
+                        <span class="kdash-kv"><span class="kdash-kv__k">Order:</span> <span class="kdash-kv__v kdash-kv__v--strong">{{ order.name }}</span></span>
+                      </div>
+                      <div class="kdash-order__grid">
+                        <div class="kdash-field"><span class="kdash-field__k">Order Date</span><span class="kdash-field__v">{{ order.created_at | date: '%b %-d, %Y' }}</span></div>
+                        <div class="kdash-field"><span class="kdash-field__k">Items</span><span class="kdash-field__v">{{ order.line_items.size }}</span></div>
+                        <div class="kdash-field"><span class="kdash-field__k">Total</span><span class="kdash-field__v">{{ order.total_price | money }}</span></div>
+                        <div class="kdash-field"><span class="kdash-field__k">Payment</span><span class="kdash-field__v kdash-field__v--strong">{{ order.financial_status_label }}</span></div>
+                        <div class="kdash-field"><span class="kdash-field__k">Status</span><span class="kdash-field__v kdash-field__v--strong">{{ order.fulfillment_status_label }}</span></div>
+                        <div class="kdash-order__actions">
+                          <a href="{{ order.customer_url }}" class="kdash-link kdash-link--brand"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 19h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>View</a>
+                          {%- if order.order_status_url != blank -%}<a href="{{ order.order_status_url }}" class="kdash-link kdash-link--brand">Track order</a>{%- endif -%}
+                        </div>
+                      </div>
+                    </article>
+                  {%- endfor -%}
+                {%- else -%}
+                  {%- assign smp_status = 'Delivery,Unpaid,Received' | split: ',' -%}
+                  {%- assign smp_action = 'Track order,Track order,Re-Order' | split: ',' -%}
+                  {%- for i in (0..2) -%}
+                    <article class="kdash-order">
+                      <div class="kdash-order__id">
+                        <span class="kdash-kv"><span class="kdash-kv__k">PO Number:</span> <span class="kdash-kv__v kdash-kv__v--strong">#2025008</span></span>
+                        <span class="kdash-kv"><span class="kdash-kv__k">Order placed by:</span> <span class="kdash-kv__v kdash-kv__v--strong">James</span></span>
+                      </div>
+                      <div class="kdash-order__grid">
+                        {%- if i == 0 -%}<div class="kdash-field"><span class="kdash-field__k">On behalf of</span><span class="kdash-field__v">ABC Company – Vancouver Location</span></div>{%- endif -%}
+                        <div class="kdash-field"><span class="kdash-field__k">Order Date</span><span class="kdash-field__v">Jul 24, 2025</span></div>
+                        <div class="kdash-field"><span class="kdash-field__k">ETA</span><span class="kdash-field__v">Aug 1, 2025</span></div>
+                        <div class="kdash-field"><span class="kdash-field__k">Items</span><span class="kdash-field__v">2</span></div>
+                        <div class="kdash-field"><span class="kdash-field__k">Total</span><span class="kdash-field__v">$480.96</span></div>
+                        <div class="kdash-field"><span class="kdash-field__k">Status</span><span class="kdash-field__v kdash-field__v--strong">{{ smp_status[i] }}</span></div>
+                        <div class="kdash-order__actions">
+                          <a href="#" class="kdash-link kdash-link--brand"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 19h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Invoice</a>
+                          <a href="#" class="kdash-link kdash-link--brand">{{ smp_action[i] }}</a>
+                        </div>
+                      </div>
+                    </article>
+                  {%- endfor -%}
+                {%- endif -%}
+              </div>
+            </section>
+  
+          {%- comment -%} ── Invoices (sample — wire to B2B app/metafields) ── {%- endcomment -%}
+          {%- when 'invoices' -%}
+            {%- assign inv_ship = b.ship_address -%}
+            {%- assign inv_bill = b.bill_address -%}
+            {%- if customer.default_address != blank -%}
+              {%- assign a = customer.default_address -%}
+              {%- capture inv_addr -%}{{ a.address1 }}{% if a.address2 != blank %}, {{ a.address2 }}{% endif %}, {{ a.city }}{% if a.province_code != blank %}, {{ a.province_code }}{% endif %} {{ a.zip }}, {{ a.country }}{%- endcapture -%}
+              {%- assign inv_ship = inv_addr -%}
+              {%- assign inv_bill = inv_addr -%}
+            {%- endif -%}
+            <section class="kdash-panel kdash-invoices" {{ block.shopify_attributes }}>
+              <header class="kdash-panel__head">
+                <h2 class="kdash-eyebrow">{{ b.heading | default: 'Invoices' | escape }}</h2>
+                <div class="kdash-panel__links">
+                  <a href="{{ b.seeall_url | default: '#' }}" class="kdash-link kdash-link--action">See All</a>
+                </div>
+                <span class="kdash-search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.6"/><path d="M21 21l-4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><input type="search" placeholder="Search Order" aria-label="Search invoices"></span>
+              </header>
+              {%- if inv_ship != blank or inv_bill != blank -%}
+                <div class="kdash-invoices__addresses">
+                  {%- if inv_ship != blank -%}<div class="kdash-addr"><span class="kdash-addr__k">Shipping Address:</span><span class="kdash-addr__v">{{ inv_ship | strip | escape }}</span></div>{%- endif -%}
+                  {%- if inv_bill != blank -%}<div class="kdash-addr"><span class="kdash-addr__k">Billing Address:</span><span class="kdash-addr__v">{{ inv_bill | strip | escape }}</span></div>{%- endif -%}
+                  {%- if b.address_link_text != blank -%}<a href="{{ b.address_url | default: routes.account_addresses_url }}" class="kdash-link kdash-link--brand kdash-addr__change">{{ b.address_link_text | escape }}</a>{%- endif -%}
+                </div>
+              {%- endif -%}
+              <div class="kdash-orders__list">
+                {%- if customer.orders.size > 0 -%}
+                  {%- for order in customer.orders limit: b.limit -%}
+                    <article class="kdash-order">
+                      <div class="kdash-order__id"><span class="kdash-kv"><span class="kdash-kv__k">INV Number:</span> <span class="kdash-kv__v kdash-kv__v--strong">{{ order.name }}</span></span></div>
+                      <div class="kdash-order__grid kdash-order__grid--inv">
+                        <div class="kdash-field"><span class="kdash-field__k">Order</span><span class="kdash-field__v kdash-field__v--strong">{{ order.name }}</span></div>
+                        <div class="kdash-field"><span class="kdash-field__k">Ordered By</span><span class="kdash-field__v kdash-field__v--strong">{{ customer.name | default: order.billing_address.name }}</span></div>
+                        <div class="kdash-field"><span class="kdash-field__k">Date Issued</span><span class="kdash-field__v">{{ order.created_at | date: '%b %-d, %Y' }}</span></div>
+                        <div class="kdash-field"><span class="kdash-field__k">Items</span><span class="kdash-field__v">{{ order.line_items.size }}</span></div>
+                        <div class="kdash-field"><span class="kdash-field__k">Total</span><span class="kdash-field__v">{{ order.total_price | money }}</span></div>
+                        <div class="kdash-field"><span class="kdash-field__k">Status</span><span class="kdash-field__v kdash-field__v--strong">{{ order.financial_status_label }}</span></div>
+                        <div class="kdash-order__actions">
+                          <a href="{{ order.customer_url }}" class="kdash-link kdash-link--brand"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 19h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Invoice</a>
+                          {%- unless order.financial_status == 'paid' -%}<a href="{{ order.order_status_url | default: order.customer_url }}" class="kdash-link kdash-link--brand">Pay Now</a>{%- endunless -%}
+                        </div>
+                      </div>
+                    </article>
+                  {%- endfor -%}
+                {%- else -%}
+                  {%- assign inv_status = 'Waiting Payment,Overdue,Paid' | split: ',' -%}
+                  {%- assign inv_action = 'Pay Now,Pay Now,Re-Order' | split: ',' -%}
+                  {%- for i in (0..2) -%}
+                    <article class="kdash-order">
+                      <div class="kdash-order__id"><span class="kdash-kv"><span class="kdash-kv__k">INV Number:</span> <span class="kdash-kv__v kdash-kv__v--strong">#INV- 01002</span></span></div>
+                      <div class="kdash-order__grid kdash-order__grid--inv">
+                        <div class="kdash-field"><span class="kdash-field__k">PO Number</span><span class="kdash-field__v kdash-field__v--strong">#2025008</span></div>
+                        <div class="kdash-field"><span class="kdash-field__k">Ordered By</span><span class="kdash-field__v kdash-field__v--strong">James</span></div>
+                        <div class="kdash-field"><span class="kdash-field__k">Date Issued</span><span class="kdash-field__v">Jul 24, 2025</span></div>
+                        <div class="kdash-field"><span class="kdash-field__k">Order Date</span><span class="kdash-field__v">Jul 22, 2025</span></div>
+                        <div class="kdash-field"><span class="kdash-field__k">Items</span><span class="kdash-field__v">2</span></div>
+                        <div class="kdash-field"><span class="kdash-field__k">Total</span><span class="kdash-field__v">$480.96</span></div>
+                        <div class="kdash-field"><span class="kdash-field__k">Status</span><span class="kdash-field__v kdash-field__v--strong">{{ inv_status[i] }}</span></div>
+                        <div class="kdash-order__actions">
+                          <a href="#" class="kdash-link kdash-link--brand"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 19h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Invoice</a>
+                          <a href="#" class="kdash-link kdash-link--brand">{{ inv_action[i] }}</a>
+                        </div>
+                      </div>
+                    </article>
+                  {%- endfor -%}
+                {%- endif -%}
+              </div>
+            </section>
+  
+          {%- comment -%} ── Catalog ── {%- endcomment -%}
+          {%- when 'catalog' -%}
+            {%- liquid
+              assign cat_handles = ''
+              if b.collections != blank and b.collections.size > 0
+                for c in b.collections
+                  assign cat_handles = cat_handles | append: c.handle | append: ','
+                endfor
+              elsif b.collection != blank
+                assign cat_handles = b.collection.handle | append: ','
+              endif
+              assign cat_handles = cat_handles | split: ','
+            -%}
+            {%- if cat_handles.size > 0 -%}
+              <section class="kdash-panel kdash-catalog" {{ block.shopify_attributes }}>
+                {%- for h in cat_handles -%}
+                  <input type="radio" name="kdash-cat-{{ block.id }}" id="kdash-cat-{{ block.id }}-{{ forloop.index }}" class="kdash-catalog__radio"{% if forloop.first %} checked{% endif %}>
+                {%- endfor -%}
+                <header class="kdash-panel__head">
+                  <h2 class="kdash-eyebrow">{{ b.heading | default: 'Catalog' | escape }}</h2>
+                  <div class="kdash-panel__tools">
+                    <span class="kdash-catalog__collabel">Collection</span>
+                    <details class="kdash-select">
+                      <summary class="kdash-select__summary">
+                        {%- for h in cat_handles -%}{%- assign col = collections[h] -%}<span class="kdash-select__current" data-cat="{{ forloop.index }}">{{ col.title | escape }}</span>{%- endfor -%}
+                        <svg class="kdash-select__caret" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                      </summary>
+                      <ul class="kdash-select__menu" role="list">
+                        {%- for h in cat_handles -%}{%- assign col = collections[h] -%}
+                          <li><label for="kdash-cat-{{ block.id }}-{{ forloop.index }}" class="kdash-select__opt">{{ col.title | escape }}</label></li>
+                        {%- endfor -%}
+                      </ul>
+                    </details>
+                  </div>
+                </header>
+                {%- for h in cat_handles -%}{%- assign col = collections[h] -%}
+                  <div class="kdash-catalog__list" data-cat="{{ forloop.index }}">
+                    {%- for product in col.products limit: b.limit -%}
+                      <article class="kdash-catrow">
+                        <a href="{{ product.url }}" class="kdash-catrow__media" tabindex="-1" aria-hidden="true">
+                          {%- if product.featured_image -%}{{ product.featured_image | image_url: width: 120 | image_tag: loading: 'lazy', widths: '60, 120', alt: product.title, class: 'kdash-catrow__img' }}{%- else -%}{{ 'product-1' | placeholder_svg_tag: 'kdash-catrow__img placeholder-svg' }}{%- endif -%}
+                        </a>
+                        <div class="kdash-catrow__body">
+                          <a href="{{ product.url }}" class="kdash-catrow__title">{{ product.title | escape }}</a>
+                          {%- if product.description != blank -%}<p class="kdash-catrow__desc">{{ product.description | strip_html | truncate: 150 }}</p>{%- endif -%}
+                        </div>
+                        <a href="{{ product.url }}" class="kdash-pa-btn"><span>Pricing &amp; Availability</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 15l-6-6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+                      </article>
+                    {%- endfor -%}
+                  </div>
+                {%- endfor -%}
+              </section>
+              <script>
+                (function () {
+                  if (window.kdashSelectBound) { return; }
+                  window.kdashSelectBound = true;
+                  document.addEventListener('click', function (e) {
+                    var opt = e.target.closest('.kdash-select__opt');
+                    if (!opt) { return; }
+                    var details = opt.closest('details');
+                    if (details) { details.removeAttribute('open'); }
+                  });
+                })();
+              </script>
+            {%- elsif request.design_mode -%}
+              <section class="kdash-panel kdash-catalog"><p class="kdash-catalog__empty">Add one or more collections to show the Catalog.</p></section>
+            {%- endif -%}
+  
+          {%- comment -%} ── My lists (menu) ── {%- endcomment -%}
+          {%- when 'lists' -%}
+            {%- if b.menu.links.size > 0 -%}
+              <section class="kdash-panel kdash-panel--half kdash-lists" {{ block.shopify_attributes }}>
+                {%- if b.heading != blank -%}<h2 class="kdash-eyebrow">{{ b.heading | escape }}</h2>{%- endif -%}
+                <ul class="kdash-lists__items" role="list">
+                  {%- for link in b.menu.links -%}
+                    <li class="kdash-lists__item">
+                      <span class="kdash-lists__name">{{ link.title | escape }}</span>
+                      <a href="{{ link.url }}" class="kdash-link kdash-link--action">{{ b.link_text | default: 'View Details' | escape }}</a>
+                    </li>
+                  {%- endfor -%}
+                </ul>
+              </section>
+            {%- endif -%}
+  
+          {%- comment -%} ── Featured product (tabs) ── {%- endcomment -%}
+          {%- when 'featured' -%}
+            {%- liquid
+              assign has_featured = false
+              if b.tab1_products != blank or b.tab2_products != blank or b.tab3_products != blank
+                assign has_featured = true
+              endif
+            -%}
+            {%- if has_featured -%}
+              <section class="kdash-panel kdash-panel--half kdash-featured" {{ block.shopify_attributes }}>
+                {%- assign r = 0 -%}
+                {%- for tab in (1..3) -%}
+                  {%- liquid
+                    assign k_label = 'tab' | append: tab | append: '_label'
+                    assign k_prods = 'tab' | append: tab | append: '_products'
+                    assign tlabel = b[k_label]
+                    assign tprods = b[k_prods]
+                  -%}
+                  {%- if tprods != blank and tlabel != blank -%}
+                    {%- assign r = r | plus: 1 -%}
+                    <input type="radio" name="kdash-ftab-{{ block.id }}" id="kdash-ftab-{{ block.id }}-{{ r }}" class="kdash-tabs__input"{% if r == 1 %} checked{% endif %}>
+                  {%- endif -%}
+                {%- endfor -%}
+                <header class="kdash-featured__head">
+                  <h2 class="kdash-eyebrow">{{ b.heading | default: 'Featured product' | escape }}</h2>
+                  <div class="kdash-tabs" role="tablist">
+                    {%- assign r = 0 -%}
+                    {%- for tab in (1..3) -%}
+                      {%- liquid
+                        assign k_label = 'tab' | append: tab | append: '_label'
+                        assign k_prods = 'tab' | append: tab | append: '_products'
+                        assign tlabel = b[k_label]
+                        assign tprods = b[k_prods]
+                      -%}
+                      {%- if tprods != blank and tlabel != blank -%}
+                        {%- assign r = r | plus: 1 -%}
+                        <label for="kdash-ftab-{{ block.id }}-{{ r }}" class="kdash-tabs__label">{{ tlabel | escape }}</label>
+                      {%- endif -%}
+                    {%- endfor -%}
+                  </div>
+                </header>
+                {%- assign r = 0 -%}
+                {%- for tab in (1..3) -%}
+                  {%- liquid
+                    assign k_label = 'tab' | append: tab | append: '_label'
+                    assign k_prods = 'tab' | append: tab | append: '_products'
+                    assign tlabel = b[k_label]
+                    assign tprods = b[k_prods]
+                  -%}
+                  {%- if tprods != blank and tlabel != blank -%}
+                    {%- assign r = r | plus: 1 -%}
+                    <div class="kdash-featured__panel" data-kik-tabpanel="{{ r }}">
+                      {%- for product in tprods limit: 5 -%}
+                        <article class="kdash-frow">
+                          <a href="{{ product.url }}" class="kdash-frow__media" tabindex="-1" aria-hidden="true">
+                            {%- if product.featured_image -%}{{ product.featured_image | image_url: width: 120 | image_tag: loading: 'lazy', widths: '60, 120', alt: product.title, class: 'kdash-frow__img' }}{%- else -%}{{ 'product-1' | placeholder_svg_tag: 'kdash-frow__img placeholder-svg' }}{%- endif -%}
+                          </a>
+                          <div class="kdash-frow__body">
+                            <a href="{{ product.url }}" class="kdash-frow__title">{{ product.title | escape }}</a>
+                            <p class="kdash-frow__price">Your Price: <strong>{{ product.price | money }}</strong>{%- if product.compare_at_price > product.price -%}<span class="kdash-frow__rrp">{{ product.compare_at_price | money }} (RRP)</span>{%- endif -%}</p>
+                            <a href="{{ product.url }}" class="kdash-link kdash-link--action">View Details</a>
+                          </div>
+                        </article>
+                      {%- endfor -%}
+                    </div>
+                  {%- endif -%}
+                {%- endfor -%}
+              </section>
+            {%- endif -%}
+  
+          {%- comment -%} ── Need help ── {%- endcomment -%}
+          {%- when 'help' -%}
+            <section class="kdash-panel kdash-help" {{ block.shopify_attributes }}>
+              {%- if b.heading != blank -%}<h2 class="kdash-help__title">{{ b.heading | escape }}</h2>{%- endif -%}
+              {%- if b.subheading != blank -%}<p class="kdash-help__sub">{{ b.subheading | escape }}</p>{%- endif -%}
+              <div class="kdash-help__grid">
+                {%- if b.email_value != blank -%}
+                  <div class="kdash-help__card"><span class="kdash-help__icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M4 7l8 6 8-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><div class="kdash-help__text"><span class="kdash-help__label">{{ b.email_title | default: 'Email' | escape }}</span><a href="mailto:{{ b.email_value }}" class="kdash-help__value">{{ b.email_value | escape }}</a></div></div>
+                {%- endif -%}
+                {%- if b.phone_value != blank -%}
+                  <div class="kdash-help__card"><span class="kdash-help__icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 005 5L14 13l5 2v3a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></span><div class="kdash-help__text"><span class="kdash-help__label">{{ b.phone_title | default: 'Call Us' | escape }}</span><a href="tel:{{ b.phone_value | remove: ' ' }}" class="kdash-help__value">{{ b.phone_value | escape }}</a></div></div>
+                {%- endif -%}
+                {%- if b.form_value != blank -%}
+                  <div class="kdash-help__card"><span class="kdash-help__icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M9 8h6M9 12h6M9 16h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><div class="kdash-help__text"><span class="kdash-help__label">{{ b.form_title | default: 'Contact Form' | escape }}</span><a href="{{ b.form_url | default: '#' }}" class="kdash-help__value kdash-link--action">{{ b.form_value | escape }}</a></div></div>
+                {%- endif -%}
+              </div>
+            </section>
+  
+        {%- endcase -%}
+      {%- endfor -%}
+    </div>
+  </div>
+  {%- else -%}
+    <div class="kdash-gate">
+      <div class="kdash-gate__card">
+        <h2 class="kdash-gate__title">{{ section.settings.gate_title | default: 'Sign in to view your dashboard' | escape }}</h2>
+        <p class="kdash-gate__text">{{ section.settings.gate_text | default: 'Log in to your account to see your orders, invoices, catalog and lists.' | escape }}</p>
+        <a href="{{ routes.account_login_url }}" class="kdash-gate__btn">{{ section.settings.gate_button | default: 'Log in' | escape }}</a>
+      </div>
+    </div>
+  {%- endif -%}
+
+  {% stylesheet %}
+  .section-kik-dashboard { display: block; width: 100%; background: var(--kik-color-bg-alt-2, #f7f8f9); }
+  .kdash, .kdash *, .kdash *::before, .kdash *::after { box-sizing: border-box; }
+  
+  .kdash {
+    --kdash-brand: var(--kik-color-bg-alt-1, #2b8b7f);
+    --kdash-action: var(--kik-color-action-primary, #d82530);
+    --kdash-ink: var(--kik-color-text-primary, #36454f);
+    --kdash-ink-2: var(--kik-color-text-secondary, #353535);
+    --kdash-muted: var(--kik-color-text-tertiary, #999999);
+    --kdash-line: var(--kik-color-border-subtle, #dfdfdf);
+    --kdash-surface: var(--kik-color-bg-surface, #eef3f7);
+    font-family: var(--kik-text-font-body);
+    color: var(--kdash-ink);
+    display: block;
+    max-width: 1600px;
+    margin-inline: auto;
+    padding: var(--kik-spacing-16, 16px);
+  }
+  .kdash__nav-toggle-input { position: absolute; opacity: 0; pointer-events: none; }
+
+  /* ── Login gate (logged-out visitors) ── */
+  .kdash-gate { display: flex; justify-content: center; padding: var(--kik-spacing-32, 32px) var(--kik-spacing-16, 16px); font-family: var(--kik-text-font-body); }
+  .kdash-gate__card { background: var(--kik-color-bg-page, #fff); border-radius: var(--kik-radius-md, 16px); padding: var(--kik-spacing-32, 32px); max-width: 420px; width: 100%; text-align: center; display: flex; flex-direction: column; gap: var(--kik-spacing-16, 16px); align-items: center; }
+  .kdash-gate__title { margin: 0; font-family: var(--kik-text-font-heading); font-size: var(--kik-text-size-h5, 24px); font-weight: 400; text-transform: uppercase; color: var(--kik-color-text-primary, #36454f); }
+  .kdash-gate__text { margin: 0; font-size: var(--kik-text-size-body-sm, 14px); color: var(--kik-color-text-secondary, #353535); }
+  .kdash-gate__btn { display: inline-flex; align-items: center; justify-content: center; background: var(--kik-color-action-primary, #d82530); color: #fff; font-weight: 700; font-size: var(--kik-text-size-body-md, 16px); padding: 12px 28px; border-radius: var(--kik-radius-sm, 4px); text-decoration: none; }
+  .kdash-gate__btn:hover { filter: brightness(.95); }
+  
+  /* ── Sidebar ── */
+  .kdash__sidebar-inner {
+    display: flex;
+    flex-direction: column;
+    gap: var(--kik-spacing-32, 32px);
+    background: var(--kik-color-bg-page, #fff);
+    border-radius: var(--kik-radius-md, 16px);
+    padding: var(--kik-spacing-24, 24px);
+  }
+  .kdash__logo { display: flex; align-items: center; justify-content: space-between; }
+  .kdash__logo-img { max-width: 191px; height: auto; }
+  .kdash__logo-text { font-family: var(--kik-text-font-heading); font-size: 26px; font-weight: 700; color: var(--kdash-ink); text-decoration: none; }
+  .kdash__nav { display: flex; flex-direction: column; gap: var(--kik-spacing-8, 8px); }
+  .kdash__nav-divider { border: 0; border-top: 1px solid var(--kdash-line); margin: var(--kik-spacing-16, 16px) 0; }
+  .kdash__nav-link {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--kik-spacing-8, 8px);
+    padding: 12px 8px 12px 16px; border-radius: 7px;
+    font-size: var(--kik-text-size-body-md, 16px); color: var(--kdash-ink-2); text-decoration: none;
+    transition: background .15s ease, color .15s ease;
+  }
+  .kdash__nav-caret { color: var(--kdash-muted); flex: none; }
+  .kdash__nav-link:hover { background: var(--kdash-surface); }
+  .kdash__nav-link.is-active { background: color-mix(in srgb, var(--kdash-brand) 12%, transparent); color: var(--kdash-brand); font-weight: 700; }
+  .kdash__nav-link.is-active .kdash__nav-caret { color: var(--kdash-brand); }
+  .kdash__promos { display: flex; flex-direction: column; gap: var(--kik-spacing-24, 24px); margin-top: var(--kik-spacing-32, 32px); }
+  .kdash__promo-card {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--kik-spacing-12, 12px);
+    padding: 17px 14px; border: 1px solid var(--kdash-line); border-radius: var(--kik-radius-sm, 4px);
+    text-decoration: none;
+  }
+  .kdash__promo-text { display: flex; flex-direction: column; gap: var(--kik-spacing-8, 8px); }
+  .kdash__promo-title { font-size: var(--kik-text-size-body-sm, 14px); color: var(--kdash-ink-2); }
+  .kdash__promo-link { font-size: var(--kik-text-size-body-sm, 14px); font-weight: 700; color: var(--kdash-action); }
+  .kdash__promo-thumb img { width: 56px; height: 40px; object-fit: cover; border-radius: var(--kik-radius-sm, 4px); display: block; }
+  .kdash__logo-actions { display: none; align-items: center; gap: var(--kik-spacing-16, 16px); }
+  .kdash__icon-btn { display: inline-flex; color: var(--kdash-action); text-decoration: none; }
+  .kdash__dropdown { display: none; align-items: center; justify-content: space-between; gap: var(--kik-spacing-8, 8px); background: var(--kdash-surface); border-radius: var(--kik-radius-sm, 4px); padding: 12px 16px; cursor: pointer; }
+  .kdash__dropdown-current { font-size: var(--kik-text-size-body-md, 16px); font-weight: 700; color: var(--kdash-brand); }
+  .kdash__dropdown-caret { color: var(--kdash-ink-2); flex: none; transition: transform .2s ease; }
+  
+  /* ── Main ── */
+  .kdash__main { display: flex; flex-direction: column; gap: var(--kik-spacing-16, 16px); min-width: 0; }
+  .kdash-panel {
+    background: var(--kik-color-bg-page, #fff);
+    border-radius: var(--kik-radius-md, 16px);
+    padding: var(--kik-spacing-24, 24px);
+  }
+  .kdash-eyebrow {
+    margin: 0 0 var(--kik-spacing-16, 16px);
+    font-family: var(--kik-text-font-heading);
+    font-size: var(--kik-text-size-h6, 20px); font-weight: 400; text-transform: uppercase;
+    letter-spacing: .02em; color: var(--kdash-ink-2);
+  }
+  .kdash-panel__head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--kik-spacing-12, 12px) var(--kik-spacing-16, 16px); margin-bottom: var(--kik-spacing-16, 16px); }
+  .kdash-panel__head .kdash-eyebrow { margin: 0; flex: 1 1 auto; }
+  .kdash-panel__links { display: flex; align-items: center; gap: var(--kik-spacing-16, 16px); flex: 0 0 auto; }
+  .kdash-panel__head .kdash-search { order: 3; flex: 1 1 100%; }
+  .kdash-panel__tools { display: flex; align-items: center; gap: var(--kik-spacing-16, 16px); flex-wrap: wrap; }
+  
+  /* Shared link styles */
+  .kdash-link { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font-size: var(--kik-text-size-body-sm, 14px); cursor: pointer; background: none; border: 0; padding: 0; font-family: inherit; }
+  .kdash-link--action { color: var(--kdash-action); font-weight: 700; }
+  .kdash-link--brand { color: var(--kdash-brand); font-weight: 500; }
+  .kdash-link--bold { color: var(--kdash-ink-2); font-weight: 700; }
+  .kdash-link--muted { color: var(--kdash-ink-2); }
+  .kdash-link:hover { text-decoration: underline; }
+  .kdash-search { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--kdash-line); border-radius: 8px; padding: 10px 14px; color: var(--kdash-ink-2); }
+  .kdash-search input { flex: 1 1 auto; border: 0; outline: 0; background: none; font-family: inherit; font-size: var(--kik-text-size-body-sm, 14px); color: var(--kdash-ink-2); min-width: 80px; }
+  
+  /* Welcome */
+  .kdash-welcome { display: grid; grid-template-columns: 1fr; gap: var(--kik-spacing-16, 16px); padding: var(--kik-spacing-16, 16px); }
+  .kdash-welcome__intro { display: flex; flex-direction: column; gap: var(--kik-spacing-16, 16px); }
+  .kdash-welcome__greeting { margin: 0; font-family: var(--kik-text-font-heading); font-size: var(--kik-text-size-h4, 32px); font-weight: 400; text-transform: uppercase; color: var(--kdash-ink); }
+  .kdash-welcome__address-group { display: flex; flex-direction: column; gap: 4px; }
+  .kdash-welcome__address { margin: 0; font-size: var(--kik-text-size-body-sm, 14px); color: var(--kdash-ink-2); }
+  .kdash-welcome__address-link { font-size: var(--kik-text-size-body-sm, 14px); color: var(--kdash-ink-2); text-decoration: underline; }
+  .kdash-welcome__rep { display: flex; flex-direction: column; gap: var(--kik-spacing-16, 16px); }
+  .kdash-welcome__rep-note { margin: 0; font-size: var(--kik-text-size-body-sm, 14px); color: var(--kdash-ink-2); }
+  .kdash-rep { display: flex; align-items: center; gap: var(--kik-spacing-32, 32px); background: var(--kik-color-bg-page); border: 1px solid var(--kdash-line); border-radius: var(--kik-radius-sm, 4px); padding: 17px 14px; }
+  .kdash-rep__info { display: flex; flex-direction: column; gap: var(--kik-spacing-12, 12px); flex: 1 1 auto; min-width: 0; }
+  .kdash-rep__name { margin: 0; font-size: var(--kik-text-size-body-sm, 14px); font-weight: 700; color: var(--kdash-ink-2); }
+  .kdash-rep__contacts { display: flex; flex-direction: column; gap: var(--kik-spacing-12, 12px); }
+  .kdash-rep__contact { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--kik-text-size-body-sm, 14px); color: var(--kdash-ink-2); text-decoration: none; }
+  .kdash-rep__contact span { min-width: 0; overflow-wrap: anywhere; }
+  .kdash-rep__contact svg { color: var(--kdash-brand); flex: none; }
+  .kdash-rep__avatar img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; display: block; }
+  .kdash-rep__avatar--initial { width: 48px; height: 48px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; background: var(--kdash-brand); color: #fff; font-family: var(--kik-text-font-heading); font-size: 20px; font-weight: 700; line-height: 1; text-transform: uppercase; }
+  
+  /* Explore */
+  .kdash-explore { display: flex; flex-direction: column; gap: var(--kik-spacing-16, 16px); padding: var(--kik-spacing-16, 16px); }
+  .kdash-explore .kdash-eyebrow { margin: 0; }
+  .kdash-explore__grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); grid-auto-rows: 1fr; gap: var(--kik-spacing-16, 16px); }
+  .kdash-explore__grid > li { display: flex; }
+  .kdash-cat { flex: 1; display: flex; flex-direction: column; align-items: center; gap: var(--kik-spacing-16, 16px); padding: var(--kik-spacing-16, 16px); border: 1px solid var(--kdash-line); border-radius: var(--kik-radius-sm, 4px); text-decoration: none; text-align: center; transition: border-color .15s ease, box-shadow .15s ease; }
+  .kdash-cat:hover { border-color: var(--kdash-brand); box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+  .kdash-cat__media { display: flex; align-items: center; justify-content: center; height: 64px; }
+  .kdash-cat__img { max-height: 64px; width: auto; object-fit: contain; }
+  .kdash-cat__title { font-size: var(--kik-text-size-body-sm, 14px); color: var(--kdash-ink-2); }
+  .kdash-cat--highlight { background: color-mix(in srgb, var(--kdash-brand) 10%, transparent); border-color: color-mix(in srgb, var(--kdash-brand) 30%, transparent); color: var(--kdash-brand); }
+  .kdash-cat--highlight .kdash-cat__media, .kdash-cat--highlight .kdash-cat__title { color: var(--kdash-brand); font-weight: 700; }
+  
+  /* Row layout */
+  .kdash-row { display: grid; grid-template-columns: 1fr; gap: var(--kik-spacing-16, 16px); }
+  
+  /* Buy again */
+  .kdash-buyagain { display: flex; flex-direction: column; gap: var(--kik-spacing-16, 16px); padding: var(--kik-spacing-24, 24px) var(--kik-spacing-16, 16px); }
+  .kdash-buyagain .kdash-eyebrow { margin: 0; }
+  .kdash-buyagain__sub { margin: 0; font-size: var(--kik-text-size-body-sm, 14px); color: var(--kdash-ink-2); }
+  .kdash-buyagain__carousel { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--kik-spacing-16, 16px); }
+  .kdash-buyagain__radio { position: absolute; width: 0; height: 0; opacity: 0; pointer-events: none; }
+  .kdash-buyagain__track { flex: 1 1 auto; display: flex; flex-direction: column; }
+  .kdash-buyagain__slide { display: none; flex-direction: column; flex: 1 1 auto; gap: var(--kik-spacing-16, 16px); }
+  .kdash-buyagain__radio:nth-of-type(1):checked ~ .kdash-buyagain__track .kdash-buyagain__slide[data-slide="1"],
+  .kdash-buyagain__radio:nth-of-type(2):checked ~ .kdash-buyagain__track .kdash-buyagain__slide[data-slide="2"],
+  .kdash-buyagain__radio:nth-of-type(3):checked ~ .kdash-buyagain__track .kdash-buyagain__slide[data-slide="3"],
+  .kdash-buyagain__radio:nth-of-type(4):checked ~ .kdash-buyagain__track .kdash-buyagain__slide[data-slide="4"],
+  .kdash-buyagain__radio:nth-of-type(5):checked ~ .kdash-buyagain__track .kdash-buyagain__slide[data-slide="5"],
+  .kdash-buyagain__radio:nth-of-type(6):checked ~ .kdash-buyagain__track .kdash-buyagain__slide[data-slide="6"],
+  .kdash-buyagain__radio:nth-of-type(7):checked ~ .kdash-buyagain__track .kdash-buyagain__slide[data-slide="7"],
+  .kdash-buyagain__radio:nth-of-type(8):checked ~ .kdash-buyagain__track .kdash-buyagain__slide[data-slide="8"],
+  .kdash-buyagain__radio:nth-of-type(9):checked ~ .kdash-buyagain__track .kdash-buyagain__slide[data-slide="9"],
+  .kdash-buyagain__radio:nth-of-type(10):checked ~ .kdash-buyagain__track .kdash-buyagain__slide[data-slide="10"],
+  .kdash-buyagain__radio:nth-of-type(11):checked ~ .kdash-buyagain__track .kdash-buyagain__slide[data-slide="11"],
+  .kdash-buyagain__radio:nth-of-type(12):checked ~ .kdash-buyagain__track .kdash-buyagain__slide[data-slide="12"] { display: flex; }
+  .kdash-mini { display: flex; gap: var(--kik-spacing-16, 16px); width: 100%; background: var(--kik-color-bg-alt-2, #f7f8f9); border-radius: var(--kik-radius-sm, 4px); padding: var(--kik-spacing-12, 12px); }
+  .kdash-buyagain__nav { margin-top: auto; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--kik-spacing-12, 12px); }
+  .kdash-buyagain__arrow { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; cursor: pointer; color: var(--kdash-ink); }
+  .kdash-buyagain__arrow:hover { background: var(--kdash-surface); }
+  .kdash-buyagain__dots { display: flex; align-items: center; justify-content: center; gap: 20px; }
+  .kdash-buyagain__dot { cursor: pointer; font-size: var(--kik-text-size-body-sm, 14px); color: var(--kdash-muted); min-width: 16px; text-align: center; }
+  .kdash-buyagain__dot.is-active { color: var(--kdash-ink); font-weight: 700; }
+  .kdash-mini__media { flex: none; }
+  .kdash-mini__img { width: 72px; height: 72px; object-fit: contain; background: var(--kdash-surface); border-radius: var(--kik-radius-sm, 4px); display: block; }
+  .kdash-mini__body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .kdash-mini__title { font-size: var(--kik-text-size-body-sm, 14px); font-weight: 700; color: var(--kdash-ink-2); text-decoration: none; }
+  .kdash-mini__price { margin: 0; font-size: var(--kik-text-size-body-sm, 14px); color: var(--kdash-ink-2); }
+  .kdash-mini__rrp { color: var(--kdash-muted); text-decoration: line-through; margin-left: 6px; font-size: var(--kik-text-size-body-xsm, 12px); }
+  .kdash-mini__actions { display: flex; gap: var(--kik-spacing-16, 16px); margin-top: 4px; }
+  .kdash-mini__atc-form { margin: 0; }
+  
+  /* Banner (carousel) */
+  .kdash-panel.kdash-banner { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .kdash-banner__radio { position: absolute; width: 0; height: 0; opacity: 0; pointer-events: none; }
+  .kdash-banner__slides { flex: 1 1 auto; display: flex; flex-direction: column; }
+  .kdash-banner__slide { display: none; position: relative; flex-direction: column; flex: 1 1 auto; background: var(--kdash-surface); }
+  .kdash-banner__radio:nth-of-type(1):checked ~ .kdash-banner__slides .kdash-banner__slide[data-slide="1"],
+  .kdash-banner__radio:nth-of-type(2):checked ~ .kdash-banner__slides .kdash-banner__slide[data-slide="2"],
+  .kdash-banner__radio:nth-of-type(3):checked ~ .kdash-banner__slides .kdash-banner__slide[data-slide="3"],
+  .kdash-banner__radio:nth-of-type(4):checked ~ .kdash-banner__slides .kdash-banner__slide[data-slide="4"],
+  .kdash-banner__radio:nth-of-type(5):checked ~ .kdash-banner__slides .kdash-banner__slide[data-slide="5"] { display: flex; }
+  .kdash-banner__link { position: relative; z-index: 2; display: flex; align-items: flex-start; flex: 1 1 auto; min-height: 200px; text-decoration: none; }
+  .kdash-banner__media { position: absolute; inset: 0; z-index: 1; }
+  .kdash-banner__media img { width: 100%; height: 100%; object-fit: cover; }
+  .kdash-banner__text { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: flex-end; gap: var(--kik-spacing-16, 16px); width: 100%; text-align: right; padding: var(--kik-spacing-24, 24px) var(--kik-spacing-16, 16px); }
+  .kdash-banner__eyebrow { font-size: var(--kik-text-size-body-sm, 14px); font-weight: 700; color: var(--kdash-ink-2); }
+  .kdash-banner__title { font-family: var(--kik-text-font-heading); font-size: var(--kik-text-size-h5, 24px); font-weight: 700; color: var(--kdash-ink); }
+  .kdash-banner__badge { display: inline-block; background: var(--kik-color-bg-page, #fff); border: 1px solid var(--kdash-action); color: var(--kdash-action); font-size: var(--kik-text-size-body-xsm, 12px); font-weight: 700; padding: 8px 12px; border-radius: var(--kik-radius-sm, 4px); white-space: nowrap; }
+  .kdash-banner__controls { position: relative; z-index: 2; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--kik-spacing-12, 12px); padding: 16px 20px 24px; background: transparent; }
+  .kdash-banner__arrow { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; cursor: pointer; color: var(--kdash-ink); }
+  .kdash-banner__arrow:hover { background: var(--kdash-surface); }
+  .kdash-banner__dots { display: flex; align-items: center; justify-content: center; gap: 20px; }
+  .kdash-banner__dot { cursor: pointer; font-size: var(--kik-text-size-body-sm, 14px); color: var(--kdash-muted); min-width: 16px; text-align: center; }
+  .kdash-banner__dot.is-active { color: var(--kdash-ink); font-weight: 700; }
+  
+  /* Orders / Invoices */
+  .kdash-orders, .kdash-invoices { display: flex; flex-direction: column; gap: var(--kik-spacing-16, 16px); padding: var(--kik-spacing-16, 16px); }
+  .kdash-orders .kdash-panel__head, .kdash-invoices .kdash-panel__head { margin-bottom: 0; }
+  .kdash-orders__list { display: flex; flex-direction: column; gap: var(--kik-spacing-16, 16px); }
+  .kdash-order { display: flex; flex-direction: column; gap: var(--kik-spacing-16, 16px); background: var(--kik-color-bg-alt-2, #f7f8f9); border-radius: 8px; padding: var(--kik-spacing-16, 16px); }
+  .kdash-order__id { display: flex; flex-wrap: wrap; align-items: center; gap: var(--kik-spacing-16, 16px); margin-bottom: 0; }
+  .kdash-kv { font-size: var(--kik-text-size-body-sm, 14px); color: var(--kdash-ink-2); }
+  .kdash-kv__k { color: var(--kdash-ink-2); }
+  .kdash-kv__v--strong, .kdash-field__v--strong { font-weight: 700; }
+  .kdash-order__grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--kik-spacing-16, 16px); align-items: start; }
+  .kdash-field { display: flex; flex-direction: column; gap: var(--kik-spacing-8, 8px); min-width: 0; }
+  .kdash-field__k { font-size: var(--kik-text-size-body-xsm, 12px); color: var(--kdash-muted); }
+  .kdash-field__v { font-size: var(--kik-text-size-body-sm, 14px); color: var(--kdash-ink-2); overflow-wrap: anywhere; }
+  .kdash-order__actions { grid-column: 1 / -1; display: flex; flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--kik-spacing-16, 16px); padding-top: var(--kik-spacing-16, 16px); border-top: 1px solid var(--kdash-line); }
+  .kdash-invoices__addresses { display: grid; grid-template-columns: 1fr; gap: var(--kik-spacing-16, 16px); }
+  .kdash-addr { display: flex; flex-direction: column; gap: var(--kik-spacing-8, 8px); min-width: 0; }
+  .kdash-addr__k { font-size: var(--kik-text-size-body-sm, 14px); color: var(--kdash-muted); }
+  .kdash-addr__v { font-size: var(--kik-text-size-body-sm, 14px); font-weight: 700; color: var(--kdash-ink-2); }
+  .kdash-addr__change { margin-top: 4px; }
+  
+  /* Catalog */
+  .kdash-catalog { position: relative; display: flex; flex-direction: column; gap: var(--kik-spacing-24, 24px); padding: var(--kik-spacing-32, 32px) var(--kik-spacing-24, 24px); }
+  .kdash-catalog .kdash-panel__head { margin-bottom: 0; }
+  .kdash-catalog__collabel { font-size: var(--kik-text-size-body-sm, 14px); color: var(--kdash-muted); }
+  .kdash-catalog__empty { margin: 0; font-size: var(--kik-text-size-body-sm, 14px); color: var(--kdash-muted); }
+  .kdash-catalog__radio { position: absolute; top: 0; left: 0; width: 0; height: 0; margin: 0; opacity: 0; pointer-events: none; }
+  /* Collection dropdown (JS-free disclosure + radio-driven panels) */
+  .kdash-select { position: relative; }
+  .kdash-select__summary { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--kdash-line); border-radius: var(--kik-radius-sm, 4px); padding: 8px 12px; font-size: var(--kik-text-size-body-sm, 14px); color: var(--kdash-ink-2); cursor: pointer; list-style: none; }
+  .kdash-select__summary::-webkit-details-marker { display: none; }
+  .kdash-select__caret { flex: none; transition: transform .2s ease; }
+  .kdash-select[open] .kdash-select__caret { transform: rotate(180deg); }
+  .kdash-select__menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 30; margin: 0; padding: 6px; min-width: 200px; max-height: 320px; overflow-y: auto; list-style: none; background: var(--kik-color-bg-page, #fff); border: 1px solid var(--kdash-line); border-radius: var(--kik-radius-sm, 4px); box-shadow: 0 12px 24px rgba(0, 0, 0, .12); }
+  .kdash-select__opt { display: block; padding: 8px 12px; border-radius: var(--kik-radius-sm, 4px); font-size: var(--kik-text-size-body-sm, 14px); color: var(--kdash-ink-2); cursor: pointer; }
+  .kdash-select__opt:hover { background: var(--kdash-surface); }
+  .kdash-select__current { display: none; }
+  .kdash-catalog__list { display: none; flex-direction: column; gap: var(--kik-spacing-24, 24px); }
+  /* nth checked radio → reveal its collection panel + label (up to 8) */
+  .kdash-catalog__radio:nth-of-type(1):checked ~ .kdash-catalog__list[data-cat="1"],
+  .kdash-catalog__radio:nth-of-type(2):checked ~ .kdash-catalog__list[data-cat="2"],
+  .kdash-catalog__radio:nth-of-type(3):checked ~ .kdash-catalog__list[data-cat="3"],
+  .kdash-catalog__radio:nth-of-type(4):checked ~ .kdash-catalog__list[data-cat="4"],
+  .kdash-catalog__radio:nth-of-type(5):checked ~ .kdash-catalog__list[data-cat="5"],
+  .kdash-catalog__radio:nth-of-type(6):checked ~ .kdash-catalog__list[data-cat="6"],
+  .kdash-catalog__radio:nth-of-type(7):checked ~ .kdash-catalog__list[data-cat="7"],
+  .kdash-catalog__radio:nth-of-type(8):checked ~ .kdash-catalog__list[data-cat="8"] { display: flex; }
+  .kdash-catalog__radio:nth-of-type(1):checked ~ .kdash-panel__head .kdash-select__current[data-cat="1"],
+  .kdash-catalog__radio:nth-of-type(2):checked ~ .kdash-panel__head .kdash-select__current[data-cat="2"],
+  .kdash-catalog__radio:nth-of-type(3):checked ~ .kdash-panel__head .kdash-select__current[data-cat="3"],
+  .kdash-catalog__radio:nth-of-type(4):checked ~ .kdash-panel__head .kdash-select__current[data-cat="4"],
+  .kdash-catalog__radio:nth-of-type(5):checked ~ .kdash-panel__head .kdash-select__current[data-cat="5"],
+  .kdash-catalog__radio:nth-of-type(6):checked ~ .kdash-panel__head .kdash-select__current[data-cat="6"],
+  .kdash-catalog__radio:nth-of-type(7):checked ~ .kdash-panel__head .kdash-select__current[data-cat="7"],
+  .kdash-catalog__radio:nth-of-type(8):checked ~ .kdash-panel__head .kdash-select__current[data-cat="8"] { display: inline; }
+  .kdash-catrow { display: grid; grid-template-columns: auto 1fr; gap: var(--kik-spacing-16, 16px); align-items: center; }
+  .kdash-catrow__img { width: 80px; height: 80px; object-fit: contain; background: var(--kdash-surface); border-radius: var(--kik-radius-sm, 4px); display: block; }
+  .kdash-catrow__title { font-size: var(--kik-text-size-body-sm, 14px); font-weight: 700; color: var(--kdash-brand); text-decoration: none; }
+  .kdash-catrow__desc { margin: 4px 0 0; font-size: var(--kik-text-size-body-sm, 14px); color: var(--kdash-ink-2); }
+  .kdash-pa-btn { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: 8px; background: var(--kdash-brand); color: #fff; font-size: var(--kik-text-size-body-sm, 14px); font-weight: 500; padding: 8px 14px; border-radius: var(--kik-radius-sm, 4px); text-decoration: none; }
+  .kdash-pa-btn:hover { filter: brightness(.95); }
+  
+  /* Lists */
+  .kdash-lists { display: flex; flex-direction: column; gap: var(--kik-spacing-16, 16px); padding: var(--kik-spacing-24, 24px) var(--kik-spacing-16, 16px); }
+  .kdash-lists .kdash-eyebrow { margin: 0; }
+  .kdash-lists__items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--kik-spacing-16, 16px); }
+  .kdash-lists__item { display: flex; align-items: center; justify-content: space-between; gap: var(--kik-spacing-16, 16px); background: var(--kik-color-bg-alt-2, #f7f8f9); border-radius: 12px; padding: var(--kik-spacing-16, 16px); }
+  .kdash-lists__name { font-size: var(--kik-text-size-body-sm, 14px); color: var(--kdash-ink-2); }
+  
+  /* Featured */
+  .kdash-featured { display: flex; flex-direction: column; gap: var(--kik-spacing-16, 16px); padding: var(--kik-spacing-24, 24px) var(--kik-spacing-16, 16px); }
+  .kdash-featured__head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--kik-spacing-12, 12px); margin-bottom: 0; }
+  .kdash-featured__head .kdash-eyebrow { margin: 0; }
+  .kdash-tabs { display: flex; gap: var(--kik-spacing-12, 12px); }
+  .kdash-tabs__input { position: absolute; opacity: 0; pointer-events: none; }
+  .kdash-tabs__label { font-size: var(--kik-text-size-body-xsm, 12px); font-weight: 700; text-transform: uppercase; color: var(--kdash-muted); cursor: pointer; padding-bottom: 2px; border-bottom: 2px solid transparent; }
+  .kdash-featured__panel { display: none; flex-direction: column; gap: var(--kik-spacing-16, 16px); }
+  /* Radio-driven tab panels: nth checked input reveals nth panel */
+  .kdash-tabs__input:nth-of-type(1):checked ~ .kdash-featured__panel[data-kik-tabpanel="1"],
+  .kdash-tabs__input:nth-of-type(2):checked ~ .kdash-featured__panel[data-kik-tabpanel="2"],
+  .kdash-tabs__input:nth-of-type(3):checked ~ .kdash-featured__panel[data-kik-tabpanel="3"] { display: flex; }
+  .kdash-tabs__input:nth-of-type(1):checked ~ .kdash-featured__head label[for$="-1"],
+  .kdash-tabs__input:nth-of-type(2):checked ~ .kdash-featured__head label[for$="-2"],
+  .kdash-tabs__input:nth-of-type(3):checked ~ .kdash-featured__head label[for$="-3"] { color: var(--kdash-action); border-bottom-color: var(--kdash-action); }
+  .kdash-frow { display: flex; gap: var(--kik-spacing-16, 16px); align-items: center; background: var(--kik-color-bg-alt-2, #f7f8f9); border-radius: 12px; padding: var(--kik-spacing-16, 16px); }
+  .kdash-frow__img { width: 80px; height: 80px; object-fit: contain; background: var(--kdash-surface); border-radius: var(--kik-radius-sm, 4px); display: block; flex: none; }
+  .kdash-frow__body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .kdash-frow__title { font-size: var(--kik-text-size-body-sm, 14px); font-weight: 700; color: var(--kdash-ink-2); text-decoration: none; }
+  .kdash-frow__price { margin: 0; font-size: var(--kik-text-size-body-sm, 14px); color: var(--kdash-ink-2); }
+  .kdash-frow__rrp { color: var(--kdash-muted); text-decoration: line-through; margin-left: 6px; font-size: var(--kik-text-size-body-xsm, 12px); }
+  
+  /* Help */
+  .kdash-help { text-align: center; background: var(--kdash-surface); display: flex; flex-direction: column; gap: 14px; padding: var(--kik-spacing-16, 16px); }
+  .kdash-help__title { margin: 0; font-family: var(--kik-text-font-heading); font-size: var(--kik-text-size-h6, 20px); font-weight: 400; text-transform: uppercase; color: var(--kdash-ink-2); }
+  .kdash-help__sub { margin: 0; font-size: var(--kik-text-size-body-sm, 14px); color: var(--kdash-ink-2); }
+  .kdash-help__grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  .kdash-help__card { display: flex; align-items: center; gap: var(--kik-spacing-16, 16px); background: var(--kik-color-bg-page); border: 1px solid var(--kdash-line); border-radius: 8px; padding: var(--kik-spacing-16, 16px); text-align: left; }
+  .kdash-help__icon { display: inline-flex; color: var(--kdash-brand); flex: none; }
+  .kdash-help__text { display: flex; flex-direction: column; gap: var(--kik-spacing-8, 8px); min-width: 0; }
+  .kdash-help__label { font-size: var(--kik-text-size-body-sm, 14px); font-weight: 700; color: var(--kdash-ink-2); }
+  .kdash-help__value { font-size: var(--kik-text-size-body-sm, 14px); color: var(--kdash-ink-2); text-decoration: none; overflow-wrap: anywhere; }
+  
+  /* ── Mobile dropdown nav (in-flow accordion) ── */
+  @media screen and (max-width: 989px) {
+    .kdash { display: flex; flex-direction: column; gap: var(--kik-spacing-16, 16px); }
+    .kdash__sidebar { position: relative; z-index: 40; margin: calc(-1 * var(--kik-spacing-16, 16px)) calc(-1 * var(--kik-spacing-16, 16px)) 0; }
+    .kdash__sidebar-inner { padding: var(--kik-spacing-16, 16px); gap: var(--kik-spacing-16, 16px); border-radius: 0; }
+    .kdash__logo-actions { display: flex; }
+    .kdash__dropdown { display: flex; }
+    .kdash__promos { display: none; }
+    /* Expanded nav floats over the content below instead of pushing it */
+    .kdash__nav {
+      display: none;
+      position: absolute; top: 100%; left: 0; right: 0; z-index: 50;
+      background: var(--kik-color-bg-page, #fff);
+      border-radius: 0 0 var(--kik-radius-md, 16px) var(--kik-radius-md, 16px);
+      box-shadow: 0 16px 32px rgba(0, 0, 0, .14);
+      padding: var(--kik-spacing-8, 8px) var(--kik-spacing-16, 16px) var(--kik-spacing-16, 16px);
+      max-height: 75vh; overflow-y: auto;
+    }
+    .kdash__nav-toggle-input:checked ~ .kdash__sidebar .kdash__nav { display: flex; }
+    .kdash__nav-toggle-input:checked ~ .kdash__sidebar .kdash__dropdown-caret { transform: rotate(180deg); }
+  }
+  
+  /* ── Desktop ── */
+  @media screen and (min-width: 990px) {
+    .kdash {
+      display: grid; grid-template-columns: 412px minmax(0, 1fr);
+      grid-template-areas: "sidebar main";
+      gap: var(--kik-spacing-64, 64px);
+      padding: var(--kik-spacing-32, 32px);
+      align-items: stretch;
+    }
+    .kdash--no-rail { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main"; }
+    .kdash__sidebar { grid-area: sidebar; }
+    .kdash__sidebar-inner { height: 100%; padding: var(--kik-spacing-32, 32px) var(--kik-spacing-32, 32px) var(--kik-spacing-64, 64px) var(--kik-spacing-64, 64px); }
+    .kdash__main { grid-area: main; align-self: start; }
+    .kdash__main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--kik-spacing-24, 24px); align-items: start; }
+    .kdash__main > * { grid-column: 1 / -1; }
+    .kdash__main > .kdash-panel--half { grid-column: span 1; }
+    .kdash-panel { padding: var(--kik-spacing-32, 32px); }
+    .kdash-welcome { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--kik-spacing-64, 64px); align-items: center; padding: var(--kik-spacing-24, 24px); }
+    .kdash-rep { padding: var(--kik-spacing-16, 16px); }
+    .kdash-rep__info { gap: var(--kik-spacing-8, 8px); }
+    .kdash-rep__contacts { flex-direction: row; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: var(--kik-spacing-12, 12px) var(--kik-spacing-16, 16px); }
+    .kdash-explore { gap: var(--kik-spacing-12, 12px); padding: var(--kik-spacing-24, 24px); }
+    .kdash-explore__grid { grid-template-columns: repeat(6, 1fr); }
+    .kdash-buyagain { padding: var(--kik-spacing-32, 32px) var(--kik-spacing-24, 24px); }
+    .kdash-panel--half { align-self: stretch; }
+    .kdash-buyagain, .kdash-banner { min-height: 326px; }
+    .kdash-banner__text { padding: var(--kik-spacing-32, 32px) var(--kik-spacing-24, 24px); }
+    .kdash-orders, .kdash-invoices { gap: var(--kik-spacing-24, 24px); padding: var(--kik-spacing-32, 32px) var(--kik-spacing-24, 24px); }
+    .kdash-orders__list { gap: var(--kik-spacing-24, 24px); }
+    .kdash-panel__head .kdash-eyebrow { flex: 0 0 auto; }
+    .kdash-panel__head .kdash-search { order: 1; flex: 0 0 260px; margin-left: auto; }
+    .kdash-panel__links { order: 2; }
+    .kdash-panel__tools { margin-left: auto; }
+    .kdash-row--2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+    .kdash-order__grid { grid-template-columns: repeat(6, minmax(0, 1fr)) auto; align-items: center; }
+    .kdash-order__grid--inv { grid-template-columns: repeat(6, minmax(0, 1fr)) auto; }
+    .kdash-order__actions { grid-column: auto; flex-wrap: nowrap; justify-content: flex-start; align-items: center; gap: var(--kik-spacing-16, 16px); padding-top: 0; border-top: 0; }
+    .kdash-invoices__addresses { grid-template-columns: 1fr 1fr auto; gap: var(--kik-spacing-32, 32px); align-items: end; }
+    .kdash-addr__change { margin-top: 0; flex: none; white-space: nowrap; }
+    .kdash-catalog { padding: var(--kik-spacing-32, 32px) var(--kik-spacing-24, 24px); }
+    .kdash-catrow { grid-template-columns: auto minmax(0, 1fr) auto; }
+    .kdash-pa-btn { grid-column: auto; justify-self: end; }
+    .kdash-lists { gap: var(--kik-spacing-24, 24px); padding: var(--kik-spacing-32, 32px) var(--kik-spacing-24, 24px); }
+    .kdash-lists__item { padding: var(--kik-spacing-24, 24px); }
+    .kdash-featured { gap: var(--kik-spacing-24, 24px); padding: var(--kik-spacing-32, 32px) var(--kik-spacing-24, 24px); }
+    .kdash-frow { padding: var(--kik-spacing-24, 24px); }
+    .kdash-help { padding: var(--kik-spacing-32, 32px) var(--kik-spacing-24, 24px); }
+    .kdash-help__card { padding: var(--kik-spacing-24, 24px); }
+    .kdash-help__grid { grid-template-columns: repeat(3, 1fr); }
+  }
+  {% endstylesheet %}
+  
+  {% schema %}
+  {
+    "name": "KIK Dashboard",
+    "class": "section section-kik-dashboard",
+    "tag": "section",
+    "max_blocks": 20,
+    "disabled_on": { "groups": ["header", "footer", "aside"] },
+    "settings": [
+      { "type": "text", "id": "fallback_name", "label": "Fallback name", "info": "Shown in the Welcome greeting to logged-out visitors.", "default": "there" },
+      { "type": "header", "content": "Logged-out gate", "info": "Shown to visitors who are not signed in. In the theme editor the full dashboard always renders so you can edit it." },
+      { "type": "text", "id": "gate_title", "label": "Gate title", "default": "Sign in to view your dashboard" },
+      { "type": "text", "id": "gate_text", "label": "Gate text", "default": "Log in to your account to see your orders, invoices, catalog and lists." },
+      { "type": "text", "id": "gate_button", "label": "Gate button label", "default": "Log in" }
+    ],
+    "blocks": [
+      {
+        "type": "sidebar",
+        "name": "Sidebar",
+        "limit": 1,
+        "settings": [
+          { "type": "image_picker", "id": "logo", "label": "Logo image" },
+          { "type": "text", "id": "logo_text", "label": "Logo text", "info": "Used when no logo image is set.", "default": "Direct2Lab" },
+          { "type": "link_list", "id": "menu_main", "label": "Primary menu", "default": "main-menu" },
+          { "type": "link_list", "id": "menu_secondary", "label": "Secondary menu", "info": "Shown below a divider." },
+          { "type": "url", "id": "support_url", "label": "Support link (mobile icon)", "info": "Shows a support icon beside the logo on mobile." },
+          { "type": "header", "content": "Promo card 1" },
+          { "type": "text", "id": "promo_1_title", "label": "Title", "default": "Get Free Quote" },
+          { "type": "text", "id": "promo_1_link_text", "label": "Link text", "default": "Order Product" },
+          { "type": "url", "id": "promo_1_url", "label": "Link" },
+          { "type": "image_picker", "id": "promo_1_image", "label": "Image" },
+          { "type": "header", "content": "Promo card 2" },
+          { "type": "text", "id": "promo_2_title", "label": "Title", "default": "How Can We Help?" },
+          { "type": "text", "id": "promo_2_link_text", "label": "Link text", "default": "Contact Our Sales" },
+          { "type": "url", "id": "promo_2_url", "label": "Link" },
+          { "type": "image_picker", "id": "promo_2_image", "label": "Image" }
+        ]
+      },
+      {
+        "type": "welcome",
+        "name": "Welcome",
+        "limit": 1,
+        "settings": [
+          { "type": "text", "id": "greeting", "label": "Greeting", "info": "Use [name] for the customer's first name.", "default": "Welcome back, [name]" },
+          { "type": "text", "id": "address", "label": "Address", "default": "30 N. Gould St. Ste R, Sheridan, WY, 82801, Sheridan, United States" },
+          { "type": "text", "id": "address_link_text", "label": "Address link text", "default": "Change Address" },
+          { "type": "url", "id": "address_url", "label": "Address link" },
+          { "type": "text", "id": "rep_note", "label": "Rep note", "default": "For quotes, reorders, and product support, contact your dedicated sales representative." },
+          { "type": "text", "id": "rep_name", "label": "Rep name", "default": "Emily Carter" },
+          { "type": "text", "id": "rep_email", "label": "Rep email", "default": "emily.carter@direct2lab.com" },
+          { "type": "text", "id": "rep_phone", "label": "Rep phone", "default": "+1 (617) 555-2489" },
+          { "type": "image_picker", "id": "rep_image", "label": "Rep photo" }
+        ]
+      },
+      {
+        "type": "explore",
+        "name": "Explore products",
+        "settings": [
+          { "type": "text", "id": "heading", "label": "Heading", "default": "Explore our products" },
+          { "type": "collection_list", "id": "collections", "label": "Categories", "limit": 12 },
+          { "type": "text", "id": "view_more_label", "label": "\"View more\" label", "default": "View More" },
+          { "type": "url", "id": "view_more_url", "label": "\"View more\" link" }
+        ]
+      },
+      {
+        "type": "buy_again",
+        "name": "Buy again",
+        "settings": [
+          { "type": "text", "id": "heading", "label": "Heading", "default": "Buy again" },
+          { "type": "text", "id": "subheading", "label": "Subheading", "default": "Quickly reorder your most frequently purchased items" },
+          { "type": "range", "id": "max_products", "label": "Max products", "min": 2, "max": 12, "step": 1, "default": 8 },
+          { "type": "product_list", "id": "products", "label": "Fallback products", "info": "Shown to logged-out visitors or customers with no purchase history.", "limit": 12 }
+        ]
+      },
+      {
+        "type": "banner",
+        "name": "Promotional banner",
+        "settings": [
+          { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Bundle more, save more" },
+          { "type": "text", "id": "heading", "label": "Heading", "default": "New year, new lab" },
+          { "type": "text", "id": "badge", "label": "Badge", "default": "Save up to 15% now" },
+          { "type": "url", "id": "url", "label": "Link" },
+          { "type": "header", "content": "Background images", "info": "The eyebrow, heading, badge and link above are shared across all slides — only the background image changes. Add a 2nd+ image to enable the carousel (prev/next arrows + pagination)." },
+          { "type": "image_picker", "id": "image", "label": "Image 1" },
+          { "type": "image_picker", "id": "slide_2_image", "label": "Image 2" },
+          { "type": "image_picker", "id": "slide_3_image", "label": "Image 3" },
+          { "type": "image_picker", "id": "slide_4_image", "label": "Image 4" },
+          { "type": "image_picker", "id": "slide_5_image", "label": "Image 5" }
+        ]
+      },
+      {
+        "type": "orders",
+        "name": "Recent orders",
+        "limit": 1,
+        "settings": [
+          { "type": "paragraph", "content": "Renders the logged-in customer's real orders. Logged-out visitors see sample rows." },
+          { "type": "text", "id": "heading", "label": "Heading", "default": "Recent orders" },
+          { "type": "range", "id": "limit", "label": "Orders to show", "min": 1, "max": 10, "step": 1, "default": 3 },
+          { "type": "text", "id": "search_placeholder", "label": "Search placeholder", "default": "Search Order" },
+          { "type": "text", "id": "place_text", "label": "Place order link text", "default": "Place Order" },
+          { "type": "url", "id": "place_url", "label": "Place order link" },
+          { "type": "url", "id": "seeall_url", "label": "See all link" }
+        ]
+      },
+      {
+        "type": "invoices",
+        "name": "Invoices",
+        "limit": 1,
+        "settings": [
+          { "type": "paragraph", "content": "Sample rows — B2B invoice records aren't available to Liquid. Wire this to your app / metafields." },
+          { "type": "text", "id": "heading", "label": "Heading", "default": "Invoices" },
+          { "type": "url", "id": "seeall_url", "label": "See all link" },
+          { "type": "text", "id": "ship_address", "label": "Shipping address", "default": "30 N. Gould St. Ste R, Sheridan, WY, 82801, Sheridan, United States" },
+          { "type": "text", "id": "bill_address", "label": "Billing address", "default": "30 N. Gould St. Ste R, Sheridan, WY, 82801, Sheridan, United States" },
+          { "type": "text", "id": "address_link_text", "label": "Address link text", "default": "Change Address" },
+          { "type": "url", "id": "address_url", "label": "Address link" }
+        ]
+      },
+      {
+        "type": "catalog",
+        "name": "Catalog",
+        "limit": 1,
+        "settings": [
+          { "type": "text", "id": "heading", "label": "Heading", "default": "Catalog" },
+          { "type": "collection_list", "id": "collections", "label": "Collections", "info": "Shown in the Collection dropdown (up to 8).", "limit": 8 },
+          { "type": "collection", "id": "collection", "label": "Collection (fallback)", "info": "Used only when no Collections list is set." },
+          { "type": "range", "id": "limit", "label": "Products to show", "min": 1, "max": 12, "step": 1, "default": 2 }
+        ]
+      },
+      {
+        "type": "lists",
+        "name": "My lists",
+        "limit": 1,
+        "settings": [
+          { "type": "text", "id": "heading", "label": "Heading", "default": "My lists" },
+          { "type": "link_list", "id": "menu", "label": "Lists menu", "info": "Each menu link becomes a list row." },
+          { "type": "text", "id": "link_text", "label": "Row link text", "default": "View Details" }
+        ]
+      },
+      {
+        "type": "featured",
+        "name": "Featured product",
+        "limit": 1,
+        "settings": [
+          { "type": "text", "id": "heading", "label": "Heading", "default": "Featured product" },
+          { "type": "text", "id": "tab1_label", "label": "Tab 1 label", "default": "Hot Bundles" },
+          { "type": "product_list", "id": "tab1_products", "label": "Tab 1 products", "limit": 5 },
+          { "type": "text", "id": "tab2_label", "label": "Tab 2 label", "default": "Bestsellers" },
+          { "type": "product_list", "id": "tab2_products", "label": "Tab 2 products", "limit": 5 },
+          { "type": "text", "id": "tab3_label", "label": "Tab 3 label", "default": "Top Picks" },
+          { "type": "product_list", "id": "tab3_products", "label": "Tab 3 products", "limit": 5 }
+        ]
+      },
+      {
+        "type": "help",
+        "name": "Need help",
+        "limit": 1,
+        "settings": [
+          { "type": "text", "id": "heading", "label": "Heading", "default": "Need help?" },
+          { "type": "text", "id": "subheading", "label": "Subheading", "default": "Contact our expert. Our team will respond within the next 24 hours." },
+          { "type": "header", "content": "Email" },
+          { "type": "text", "id": "email_title", "label": "Title", "default": "Email" },
+          { "type": "text", "id": "email_value", "label": "Email address", "default": "info@direct2lab.com" },
+          { "type": "header", "content": "Phone" },
+          { "type": "text", "id": "phone_title", "label": "Title", "default": "Call Us" },
+          { "type": "text", "id": "phone_value", "label": "Phone number", "default": "+1 123 123-1234" },
+          { "type": "header", "content": "Contact form" },
+          { "type": "text", "id": "form_title", "label": "Title", "default": "Contact Form" },
+          { "type": "text", "id": "form_value", "label": "Link text", "default": "Contact Us" },
+          { "type": "url", "id": "form_url", "label": "Link" }
+        ]
+      }
+    ],
+    "presets": [
+      {
+        "name": "KIK Dashboard",
+        "category": "Kik Components",
+        "blocks": [
+          { "type": "sidebar" },
+          { "type": "welcome" },
+          { "type": "explore" },
+          { "type": "buy_again" },
+          { "type": "banner" },
+          { "type": "orders" },
+          { "type": "invoices" },
+          { "type": "catalog" },
+          { "type": "lists" },
+          { "type": "featured" },
+          { "type": "help" }
+        ]
+      }
+    ]
+  }
+  {% endschema %}
+  
