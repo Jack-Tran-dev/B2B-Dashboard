@@ -12,33 +12,24 @@
     "main": {
       "type": "kik-dashboard",
       "blocks": {
-        "sidebar_wfxEeJ": {
+        "sidebar": {
           "type": "sidebar",
           "settings": {
-            "logo": "shopify://shop_images/labdirect-mobile-logo.svg",
             "logo_text": "Direct2Lab",
-            "menu_main": "dashboard-sidemenu",
-            "menu_secondary": "footr-menu-temp",
+            "menu_main": "main-menu",
+            "menu_secondary": "",
             "support_url": "",
             "promo_1_title": "Get Free Quote",
             "promo_1_link_text": "Order Product",
             "promo_1_url": "",
-<<<<<<< Updated upstream
             "promo_1_image": "shopify://shop_images/Main.jpg",
             "promo_2_title": "How Can We Help?",
             "promo_2_link_text": "Contact Our Sales",
             "promo_2_url": "",
             "promo_2_image": "shopify://shop_images/theme_cover_image.jpg"
-=======
-            "promo_1_image": "shopify://shop_images/Get_Free_Quote.jpg",
-            "promo_2_title": "How Can We Help?",
-            "promo_2_link_text": "Contact Our Sales",
-            "promo_2_url": "",
-            "promo_2_image": "shopify://shop_images/How_Can_We_Help.jpg"
->>>>>>> Stashed changes
           }
         },
-        "welcome_J9KhgR": {
+        "welcome": {
           "type": "welcome",
           "settings": {
             "greeting": "Welcome back, [name]",
@@ -48,65 +39,54 @@
             "rep_note": "For quotes, reorders, and product support, contact your dedicated sales representative.",
             "rep_name": "Emily Carter",
             "rep_email": "emily.carter@direct2lab.com",
-            "rep_phone": "+1 (617) 555-2489",
-            "rep_image": "shopify://shop_images/CS.jpg"
+            "rep_phone": "+1 (617) 555-2489"
           }
         },
-        "explore_axDFwX": {
+        "explore": {
           "type": "explore",
           "settings": {
             "heading": "Explore our products",
-            "card_1_image": "shopify://shop_images/Cell_Sample_Prep.jpg",
-            "card_1_title": "Cell & Sample Prep",
-            "card_1_url": "shopify://collections/cell-culture",
-            "card_2_image": "shopify://shop_images/Pipettes_Tips_icon_9704cc55-3a76-4a8c-8726-8b76f3d42993.jpg",
-            "card_2_title": "Pipettes & Tips",
-            "card_2_url": "shopify://collections/centrifuge-tube",
-            "card_3_image": "shopify://shop_images/Equipment_Filters.jpg",
-            "card_3_title": "Equipment & Filters",
-            "card_3_url": "shopify://collections/pcr",
-            "card_4_image": "shopify://shop_images/Tubes_Plates.jpg",
-            "card_4_title": "Tubes & Plates",
-            "card_4_url": "shopify://collections/new-year-new-lab-bundles",
-            "card_5_image": "shopify://shop_images/Labels_Consumables.jpg",
-            "card_5_title": "Labels & Consumables",
-            "card_5_url": "shopify://collections/petri-dish",
+            "card_1_title": "",
+            "card_1_url": "",
+            "card_2_title": "",
+            "card_2_url": "",
+            "card_3_title": "",
+            "card_3_url": "",
+            "card_4_title": "",
+            "card_4_url": "",
+            "card_5_title": "",
+            "card_5_url": "",
             "card_6_title": "",
             "card_6_url": "",
             "view_more_label": "View More",
-            "view_more_url": "",
-            "view_more_image": "shopify://shop_images/View_More.jpg"
+            "view_more_url": ""
           }
         },
-        "buy_again_H3qNgq": {
+        "buy_again": {
           "type": "buy_again",
           "settings": {
             "heading": "Buy again",
             "subheading": "Quickly reorder your most frequently purchased items",
             "max_products": 8,
-            "products": [
-              "96-well-pcr-plate",
-              "adherent-cell-cultureware",
-              "bacteria-yeast-cultureware"
-            ]
+            "products": []
           }
         },
-        "banner_YPq8gE": {
+        "banner": {
           "type": "banner",
           "settings": {
-            "image": "shopify://shop_images/New_Year_new_lab.jpg",
+            "image": "shopify://shop_images/Main_b13ad453-477c-4ed1-9b43-81f3345adfd6.jpg",
             "eyebrow": "Bundle more, save more",
             "heading": "New year, new lab",
             "badge": "Save up to 15% now",
             "url": "",
-            "slide_2_image": "shopify://shop_images/Get_Free_Quote.jpg",
+            "slide_2_image": "shopify://shop_images/Main_9129b69a-0c7b-4f66-b6cf-c4222f18028a.jpg",
             "slide_2_eyebrow": "",
             "slide_2_heading": "",
             "slide_2_badge": "",
             "slide_2_url": ""
           }
         },
-        "orders_NEkFra": {
+        "orders": {
           "type": "orders",
           "settings": {
             "show_fallback": true,
@@ -114,57 +94,53 @@
             "limit": 3,
             "search_placeholder": "Search Order",
             "place_text": "Place Order",
-            "place_url": "shopify://collections",
-            "seeall_url": "",
-            "invoice_icon_desktop": "shopify://shop_images/download.svg",
-            "invoice_icon_mobile": "shopify://shop_images/download.svg"
+            "place_url": "",
+            "seeall_url": ""
           }
         },
-        "invoices_HGQVJC": {
+        "invoices": {
           "type": "invoices",
           "settings": {
             "show_fallback": true,
             "heading": "Invoices",
             "limit": 3,
             "due_days": 30,
-            "seeall_url": "shopify://collections",
+            "seeall_url": "#",
             "address_link_text": "Change Address",
-            "address_url": "",
-            "invoice_icon_desktop": "shopify://shop_images/download.svg",
-            "invoice_icon_mobile": "shopify://shop_images/download.svg"
+            "address_url": ""
           }
         },
-        "catalog_xUbVzz": {
+        "catalog": {
           "type": "catalog",
           "settings": {
             "heading": "Catalog",
-            "collection": "cell-culture-flask",
+            "collection": "",
             "limit": 2
           }
         },
-        "lists_zWPHi3": {
+        "lists": {
           "type": "lists",
           "settings": {
             "heading": "My lists",
-            "menu": "main-menu",
+            "menu": "customer-account-main-menu",
             "link_text": "View Details"
           }
         },
-        "featured_HtPraK": {
+        "featured": {
           "type": "featured",
           "settings": {
             "heading": "Featured product",
-            "collection_1": "bestsellers",
-            "collection_2": "cell-culture",
-            "collection_3": "pcr",
+            "collection_1": "automated-collection",
+            "collection_2": "hydrogen",
+            "collection_3": "frontpage",
             "limit": 5
           }
         },
-        "help_WzFhWV": {
+        "help": {
           "type": "help",
           "settings": {
             "heading": "Need help?",
-            "subheading": "Contact our expert, Our team will respond within the next 24 hours.",
+            "subheading": "Contact our expert. Our team will respond within the next 24 hours.",
             "email_title": "Email",
             "email_value": "info@direct2lab.com",
             "phone_title": "Call Us",
@@ -176,19 +152,18 @@
         }
       },
       "block_order": [
-        "sidebar_wfxEeJ",
-        "welcome_J9KhgR",
-        "explore_axDFwX",
-        "buy_again_H3qNgq",
-        "banner_YPq8gE",
-        "orders_NEkFra",
-        "invoices_HGQVJC",
-        "catalog_xUbVzz",
-        "lists_zWPHi3",
-        "featured_HtPraK",
-        "help_WzFhWV"
+        "sidebar",
+        "welcome",
+        "explore",
+        "buy_again",
+        "banner",
+        "orders",
+        "invoices",
+        "catalog",
+        "lists",
+        "featured",
+        "help"
       ],
-      "name": "KIK Dashboard",
       "settings": {
         "fallback_name": "there",
         "gate_title": "Sign in to view your dashboard",
