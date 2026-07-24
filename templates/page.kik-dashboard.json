@@ -17,7 +17,7 @@
           "settings": {
             "logo_text": "Direct2Lab",
             "menu_main": "main-menu",
-            "menu_secondary": "",
+            "menu_secondary": "customer-account-main-menu",
             "support_url": "",
             "promo_1_title": "Get Free Quote",
             "promo_1_link_text": "Order Product",
@@ -46,20 +46,26 @@
           "type": "explore",
           "settings": {
             "heading": "Explore our products",
-            "card_1_title": "",
+            "card_1_image": "shopify://shop_images/Main_b13ad453-477c-4ed1-9b43-81f3345adfd6.jpg",
+            "card_1_title": "Test 1",
             "card_1_url": "",
-            "card_2_title": "",
+            "card_2_image": "shopify://shop_images/Main_9129b69a-0c7b-4f66-b6cf-c4222f18028a.jpg",
+            "card_2_title": "Test 2",
             "card_2_url": "",
-            "card_3_title": "",
+            "card_3_image": "shopify://shop_images/Main_0a4e9096-021a-4c1e-8750-24b233166a12.jpg",
+            "card_3_title": "Test 3",
             "card_3_url": "",
-            "card_4_title": "",
+            "card_4_image": "shopify://shop_images/Main_d624f226-0a89-4fe1-b333-0d1548b43c06.jpg",
+            "card_4_title": "Test 4",
             "card_4_url": "",
-            "card_5_title": "",
+            "card_5_image": "shopify://shop_images/Main_9129b69a-0c7b-4f66-b6cf-c4222f18028a.jpg",
+            "card_5_title": "Test 5",
             "card_5_url": "",
             "card_6_title": "",
             "card_6_url": "",
             "view_more_label": "View More",
-            "view_more_url": ""
+            "view_more_url": "",
+            "view_more_image": "shopify://shop_images/wax-special.png"
           }
         },
         "buy_again": {
@@ -68,7 +74,11 @@
             "heading": "Buy again",
             "subheading": "Quickly reorder your most frequently purchased items",
             "max_products": 8,
-            "products": []
+            "products": [
+              "selling-plans-ski-wax",
+              "the-3p-fulfilled-snowboard",
+              "the-collection-snowboard-hydrogen"
+            ]
           }
         },
         "banner": {
@@ -114,7 +124,7 @@
           "type": "catalog",
           "settings": {
             "heading": "Catalog",
-            "collection": "",
+            "collection": "frontpage",
             "limit": 2
           }
         },
