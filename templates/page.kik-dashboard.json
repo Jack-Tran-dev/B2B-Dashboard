@@ -73,7 +73,7 @@
           "settings": {
             "heading": "Buy again",
             "subheading": "Quickly reorder your most frequently purchased items",
-            "max_products": 8,
+            "max_products": 3,
             "products": [
               "selling-plans-ski-wax",
               "the-3p-fulfilled-snowboard",
